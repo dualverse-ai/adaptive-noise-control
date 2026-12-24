@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adaptive Noise Control</title>
+<meta name="description" content="Adaptive Noise Control trains deep coagent networks with forward-only local updates, matching backpropagation across reinforcement learning and vision benchmarks.">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+  try {
+    const theme = localStorage.getItem("theme");
+    if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  } catch {}
+</script>
+</head>
+<body>
+<nav class="top" aria-label="On this page">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>Adaptive Noise Control</a>
+    <div class="links">
+      <a href="#coagent"><span class="idx" aria-hidden="true">01</span>Coagent networks</a>
+      <a href="#how"><span class="idx" aria-hidden="true">02</span>How it works</a>
+      <a href="#results"><span class="idx" aria-hidden="true">03</span>Results</a>
+      <a href="#speed"><span class="idx" aria-hidden="true">04</span>Binary speed</a>
+      <a href="#start"><span class="idx" aria-hidden="true">05</span>Get started</a>
+      <a href="#discovery"><span class="idx" aria-hidden="true">06</span>Discovery</a>
+      <a href="#citation"><span class="idx" aria-hidden="true">07</span>Citation</a>
+      <a href="#references"><span class="idx" aria-hidden="true">08</span>References</a>
+    </div>
+    <button id="theme" type="button" aria-label="Dark mode" aria-pressed="false" title="Toggle light or dark mode">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18V3Z"/><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="eyebrow reveal">Backprop-free deep learning · Coagent networks</p>
+    <h1 class="reveal d1">Adaptive Noise Control</h1>
+    <p class="tag reveal d2">Training deep networks as <span class="grad">teams of reinforcement learning agents.</span></p>
+    <div class="hero-meta reveal d3">
+      <p class="authors">Stephen Chung, Wenyu Du<small>DualverseAI</small></p>
+      <div class="btns">
+        <a class="btn primary" href="anc_preprint.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l4 4v16H6V2Zm8 1.5V7h3.5L14 3.5ZM8 11h8v1.6H8V11Zm0 3.4h8V16H8v-1.6Z"/></svg>Paper</a>
+        <a class="btn" href="https://github.com/dualverse-ai/adaptive-noise-control"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.1-1.47-1.1-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0C17.46 5.88 18.3 6.15 18.3 6.15c.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>Code</a>
+        <a class="btn" href="https://stephen-c.com/projects/coagent/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 5C9.2 3.5 5.7 3.4 3 4.5v14c2.7-1.1 6.2-1 9 .5 2.8-1.5 6.3-1.6 9-.5v-14c-2.7-1.1-6.2-1-9 .5Zm0 0v14"/></svg>Coagent Blog</a>
+      </div>
+    </div>
+    <div class="stats reveal d4">
+      <div class="stat" data-spec="SPEC 01 · DEEP RL"><b class="grad"><span data-count="100.8" data-suffix="%" data-digits="1">100.8%</span></b><span>of backpropagation on MinAtar (97.4% on raw-pixel Atari, 200M frames)</span></div>
+      <div class="stat" data-spec="SPEC 02 · SUPERVISED DEPTH"><b class="grad"><span data-count="93.3" data-suffix="%" data-digits="1">93.3%</span></b><span>on CIFAR-10, scaling smoothly up to 32 hidden layers (92.6%)</span></div>
+      <div class="stat" data-spec="SPEC 03 · FULLY BINARY SPEED"><b class="grad"><span data-count="15.2" data-suffix="×" data-digits="1">15.2×</span></b><span>faster CPU inference (10.0× GPU) with &gt;96% smaller weights</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="block" id="coagent">
+  <div class="wrap">
+    <p class="kicker" data-in>01 · Coagent networks</p>
+    <h2 data-in>What if every neuron were its own RL agent?</h2>
+    <p class="lede" data-in>In <strong>coagent networks</strong><sup class="cite-ref"><a href="#ref-1">[1]</a>,<a href="#ref-2">[2]</a></sup>, each stochastic binary unit <var>i</var> is a reinforcement learning agent. It sees the layer below as its state, samples its firing as its action, and treats the rest of the network and environment as a black box. It learns by trial and error using REINFORCE<sup class="cite-ref"><a href="#ref-3">[3]</a></sup>. For a binary unit with preactivation <var>zᵢ = wᵢᵀx</var> and firing probability <var>pᵢ = σ(zᵢ)</var>, the weight update has three local factors.</p>
+    <div class="learning-rule" data-in>
+      <div class="learning-equation">
+        <div class="learning-update">Δwᵢ ∝ rᵢ · gᵢ · x</div>
+        <div class="learning-definitions">
+          <span><var>hᵢ</var> sampled binary output</span>
+          <span><var>zᵢ = wᵢᵀx</var> preactivation with weights <var>wᵢ</var></span>
+          <span><var>pᵢ = σ(zᵢ)</var> sigmoid firing probability</span>
+          <span><var>gᵢ = ∂ log p(hᵢ | x) / ∂ zᵢ</var></span>
+        </div>
+      </div>
+      <dl class="trio learning-factors">
+        <div><dt>Scalar reward signal <code>rᵢ</code></dt><dd>How much the outcome improved.</dd></div>
+        <div><dt>Postsynaptic firing score <code>gᵢ</code></dt><dd>The neuron's own sampled output relative to its firing probability.</dd></div>
+        <div><dt>Presynaptic activity <code>x</code></dt><dd>The incoming signals from the layer below.</dd></div>
+      </dl>
+    </div>
+    <p class="lede" data-in>This rule matches <strong>three-factor Hebbian plasticity</strong><sup class="cite-ref"><a href="#ref-4">[4]</a></sup> in biological brains, where changes at a synapse depend only on local pre- and postsynaptic activity gated by a modulatory reward signal. It avoids backpropagation’s<sup class="cite-ref"><a href="#ref-5">[5]</a></sup> biologically implausible requirement for weight transport<sup class="cite-ref"><a href="#ref-6">[6]</a>,<a href="#ref-7">[7]</a></sup>, which involves copying downstream synaptic weights back across layers to route errors.</p>
+    <figure class="figcard" data-in>
+      <div class="fighead"><span class="title"><span class="fig-id" aria-hidden="true">FIG 01</span>Two views of a neural network policy</span></div>
+      <div class="pair">
+        <div class="network-panel">
+          <h3>Conventional backpropagation <small>ANN as a single agent</small></h3>
+          <svg viewBox="0 0 420 266" role="img" aria-labelledby="bp-diagram bp-diagram-desc">
+            <title id="bp-diagram">One stochastic output policy trained with backpropagation</title>
+            <desc id="bp-diagram-desc">States flow upward through two deterministic hidden layers. The error flows from the objective to the stochastic output, then down through the upper and lower hidden layers in turn.</desc>
+            <defs>
+              <marker id="bp-forward" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path class="network-arrow" d="M0 0L6 3L0 6Z"/></marker>
+              <marker id="bp-reward" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path class="reward-arrow" d="M0 0L6 3L0 6Z"/></marker>
+            </defs>
+            <rect class="network-frame" x="47" y="58" width="238" height="153" rx="3"/>
+            <text class="network-heading" x="166" y="32" text-anchor="middle">Stochastic output</text>
+            <g class="network-edge" marker-end="url(#bp-forward)">
+              <path d="M119 224V176"/><path d="M213 224V176"/>
+              <path d="M119 155V122"/><path d="M213 155V122"/>
+              <path d="M124 101L156 77"/><path d="M208 101L176 77"/>
+            </g>
+            <path class="network-edge" d="M119 155L209 123M213 155L123 123"/>
+            <text class="network-heading" x="346" y="32" text-anchor="middle">Objective</text>
+            <g class="network-reward" marker-end="url(#bp-reward)">
+              <path d="M346 42H206Q187 42 174 57"/>
+              <path d="M156 66L116 99"/><path d="M176 66L216 99"/>
+              <path d="M110 115V160"/><path d="M222 115V160"/>
+            </g>
+            <g class="network-unit">
+              <circle cx="119" cy="111" r="10"/><circle cx="213" cy="111" r="10"/>
+              <circle cx="119" cy="166" r="10"/><circle cx="213" cy="166" r="10"/>
+            </g>
+            <circle class="network-sample" cx="166" cy="67" r="10"/>
+            <rect class="network-frame" x="68" y="225" width="196" height="26" rx="2"/>
+            <text class="network-heading" x="166" y="242" text-anchor="middle">Input state</text>
+            <text x="346" y="121" text-anchor="middle"><tspan x="346">Backward</tspan><tspan x="346" dy="16">error pass</tspan></text>
+            <path class="network-edge" opacity=".55" d="M346 147V176m-4-5 4 5 4-5"/>
+          </svg>
+        </div>
+        <div class="network-panel">
+          <h3>Coagent network <small>ANN as a team of RL agents</small></h3>
+          <svg viewBox="0 0 420 266" role="img" aria-labelledby="coagent-diagram coagent-diagram-desc">
+            <title id="coagent-diagram">Stochastic binary neurons learn as individual agents</title>
+            <desc id="coagent-diagram-desc">Each dashed box is a policy. A hidden policy receives its state from below, passes its sampled binary action upward, and learns from an outgoing-weight reward.</desc>
+            <defs>
+              <marker id="coagent-forward" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path class="network-arrow" d="M0 0L6 3L0 6Z"/></marker>
+              <marker id="coagent-reward" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path class="reward-arrow" d="M0 0L6 3L0 6Z"/></marker>
+            </defs>
+            <text class="network-heading" x="210" y="32" text-anchor="middle">Stochastic output</text>
+            <g class="network-policy">
+              <rect x="184" y="49" width="52" height="32" rx="2"/>
+              <rect x="127" y="105" width="52" height="32" rx="2"/><rect x="241" y="105" width="52" height="32" rx="2"/>
+              <rect x="127" y="166" width="52" height="32" rx="2"/><rect x="241" y="166" width="52" height="32" rx="2"/>
+            </g>
+            <g class="network-edge" marker-end="url(#coagent-forward)">
+              <path d="M153 224V200"/><path d="M267 224V200"/>
+              <path d="M153 165V139"/><path d="M267 165V139"/>
+              <path d="M159 104L191 83"/><path d="M261 104L229 83"/>
+            </g>
+            <path class="network-edge" d="M156 165L263 138M264 165L157 138"/>
+            <g class="network-sample">
+              <circle cx="210" cy="65" r="8"/>
+              <circle cx="153" cy="121" r="8"/><circle cx="267" cy="121" r="8"/>
+              <circle cx="153" cy="182" r="8"/><circle cx="267" cy="182" r="8"/>
+            </g>
+            <text x="63" y="97" text-anchor="middle">Local reward</text>
+            <text x="357" y="97" text-anchor="middle">Local reward</text>
+            <g class="network-reward" marker-end="url(#coagent-reward)">
+              <path d="M69 121H124"/><path d="M69 182H124"/>
+              <path d="M351 121H296"/><path d="M351 182H296"/>
+            </g>
+            <rect class="network-frame" x="112" y="225" width="196" height="26" rx="2"/>
+            <text class="network-heading" x="210" y="242" text-anchor="middle">Input state</text>
+          </svg>
+        </div>
+      </div>
+      <ul class="network-legend" aria-label="Diagram legend">
+        <li><svg viewBox="0 0 36 20" aria-hidden="true"><circle class="network-unit" cx="18" cy="10" r="6"/></svg>Deterministic continuous unit</li>
+        <li><svg viewBox="0 0 36 20" aria-hidden="true"><circle class="network-sample" cx="18" cy="10" r="6"/></svg>Stochastic binary unit</li>
+        <li><svg viewBox="0 0 36 20" aria-hidden="true"><path class="network-edge" d="M3 10H29" marker-end="url(#bp-forward)"/></svg>Forward activations (±1 actions in the coagent network)</li>
+        <li><svg viewBox="0 0 36 20" aria-hidden="true"><path class="network-reward" d="M3 10H29" marker-end="url(#bp-reward)"/></svg>Backward error pass / local reward</li>
+      </ul>
+      <figcaption>Adapted from Stephen Chung’s <a href="https://stephen-c.com/projects/coagent/">Coagent Networks blog post</a>.</figcaption>
+    </figure>
+    <div class="trio coagent-story">
+      <div class="card" data-in>
+        <span class="story-step">STEP 01</span>
+        <h3>Global REINFORCE</h3>
+        <p>The simplest way to train a coagent network is to broadcast a single global task reward <code>R</code> to every neuron. However, this approach does not scale to larger networks. It’s like telling an entire class only its average grade: the update stays local, but credit-assignment variance grows sharply with width and depth. On 8-layer CIFAR-10, Global REINFORCE reaches 36.0% accuracy versus 94.0% for backpropagation.</p>
+      </div>
+      <div class="card" data-in>
+        <span class="story-step">STEP 02</span>
+        <h3>Weight Maximization</h3>
+        <p>To improve credit assignment, Weight Maximization<sup class="cite-ref"><a href="#ref-8">[8]</a></sup> replaces the noisy global reward with a local reward <code>rᵢ = uᵢᵀ Δuᵢ</code> derived from changes to each neuron’s outgoing weights <code>uᵢ</code>. Neurons that become more useful to downstream layers gain stronger outgoing weights and earn credit directly during the forward pass.</p>
+      </div>
+      <div class="card" data-in>
+        <span class="story-step">STEP 03</span>
+        <h3>Adaptive Noise Control</h3>
+        <p>Even with local rewards, Weight Maximization remained unstable beyond two hidden layers. Unnormalized preactivations saturated, stochastic noise compounded across depth, and unipolar <code>{0, 1}</code> units biased the local gradient. This work introduces Adaptive Noise Control (ANC) to stabilize Weight Maximization and scale it to 8–32 hidden layers.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="how">
+  <div class="wrap">
+    <p class="kicker" data-in>02 · How it works</p>
+    <h2 data-in>Adaptive Noise Control unlocks deep coagent networks.</h2>
+    <p class="lede" data-in>Scaling Weight Maximization to deep networks runs into three coupled obstacles: stochastic variance compounds across layers, unnormalized preactivations can saturate so neurons become nearly deterministic and starve REINFORCE of a learning signal, and unipolar <code>{0, 1}</code> outputs introduce second-order gradient bias. To address all three simultaneously, Adaptive Noise Control (ANC) replaces <code>{0, 1}</code> units with <strong>bipolar <code>{−1, +1}</code> Bernoulli-sigmoid units</strong> to cancel second-order bias, normalizes each neuron’s preactivation to prevent saturation, and regulates each neuron’s temperature <code>Tᵢ</code> so its conditional output variance <code>νᵢ = 4 pᵢ(1 − pᵢ)</code> smoothly tracks an annealing target over training.</p>
+    <figure class="figcard" data-in>
+      <div class="fighead"><span class="title"><span class="fig-id" aria-hidden="true">FIG 02</span>Local updates and per-neuron variance control</span></div>
+      <svg class="method-diagram" role="img" aria-labelledby="method-title method-desc">
+        <title id="method-title">Weight Maximization and Adaptive Noise Control</title>
+        <desc id="method-desc">Activations flow from layer l − 1 through hidden neuron i to layer l + 1. The change in its outgoing weight uᵢ provides the local reward for updating its incoming weight wᵢ. A dashed connector opens up neuron i at its preactivation zᵢ. Inside the neuron, normalization feeds a sigmoid, which sets the probability of sampling +1. The variance controller increases the temperature when average output variance is below the annealed target and decreases it when variance is above the target.</desc>
+        <defs>
+          <marker id="method-fwd" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path class="method-ink" d="M0 0L6 3L0 6Z"/></marker>
+          <marker id="method-reward" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="reward-arrow" d="M0 0L6 3L0 6Z"/></marker>
+          <marker id="method-detail" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path class="method-muted" d="M0 0L6 3L0 6Z"/></marker>
+          <marker id="method-feedback" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="method-accent" d="M0 0L6 3L0 6Z"/></marker>
+          <g id="method-wm">
+            <g class="network-frame">
+              <rect x="12" y="6" width="164" height="34" rx="2"/>
+              <rect x="12" y="90" width="164" height="34" rx="2"/>
+              <rect x="12" y="151" width="164" height="63" rx="2"/>
+            </g>
+            <g class="method-heading" text-anchor="middle">
+              <text x="94" y="28">Layer D + 1</text>
+              <text x="94" y="112">Layer l + 1</text>
+              <text x="94" y="169">Layer l</text>
+            </g>
+            <g class="method-forward" marker-end="url(#method-fwd)">
+              <path d="M217 23H176"/><path d="M142 50V40"/>
+              <path d="M142 90V78"/><path d="M142 176V124"/>
+            </g>
+            <text x="227" y="28">∇J</text>
+            <g class="method-muted">
+              <circle cx="142" cy="58" r="1.5"/><circle cx="142" cy="64" r="1.5"/><circle cx="142" cy="70" r="1.5"/>
+            </g>
+            <g class="method-unit">
+              <rect x="24" y="176" width="25" height="26" rx="2"/>
+              <rect x="56" y="176" width="25" height="26" rx="2"/>
+              <rect x="88" y="176" width="25" height="26" rx="2"/>
+            </g>
+            <rect class="method-focus" x="126" y="176" width="32" height="26" rx="2"/>
+            <text class="method-heading" x="142" y="193.5" text-anchor="middle">i</text>
+            <text x="155" y="140">outgoing weight uᵢ</text>
+            <rect class="method-focus" x="214" y="229" width="134" height="44" rx="2"/>
+            <path class="method-update" d="M142 145C201 145 242 172 242 229" marker-end="url(#method-reward)"/>
+            <circle class="reward-arrow" cx="142" cy="145" r="3.5"/>
+            <text class="method-label" x="246" y="164">Local reward</text>
+            <text x="246" y="181">rᵢ = uᵢᵀ Δuᵢ</text>
+            <text class="method-label" x="281" y="256" text-anchor="middle">REINFORCE update</text>
+          </g>
+          <g id="method-prev-layer" text-anchor="middle">
+            <rect class="network-frame" width="164" height="34" rx="2"/>
+            <text class="method-heading" x="82" y="22">Layer l − 1</text>
+          </g>
+          <g id="anc-normalize" text-anchor="middle">
+            <rect class="method-operation" width="102" height="90" rx="2"/>
+            <text class="method-label" x="51" y="23">Normalize</text>
+            <text x="51" y="44">z̃ᵢ</text>
+            <path class="method-outline" d="M20 76H82"/>
+            <path class="method-control" d="M22 74C39 74 41 55 51 55S63 74 80 74"/>
+          </g>
+          <g id="anc-sigmoid" text-anchor="middle">
+            <rect class="method-operation" width="90" height="66" rx="2"/>
+            <text class="method-label" x="45" y="26">Sigmoid</text>
+            <text x="45" y="49">z̃ᵢ / Tᵢ</text>
+          </g>
+          <g id="anc-sample" text-anchor="middle">
+            <rect class="method-operation" width="90" height="66" rx="2"/>
+            <text class="method-label" x="45" y="26">Sample</text>
+            <text x="45" y="49">{−1, +1}</text>
+          </g>
+          <g id="anc-average" text-anchor="middle">
+            <rect class="method-operation" width="222" height="60" rx="2"/>
+            <text class="method-label" x="111" y="24">Average output variance</text>
+            <text x="111" y="45">νᵢ = E[Var(hᵢ | z̃ᵢ)]</text>
+          </g>
+          <g id="anc-adjust" text-anchor="middle">
+            <rect class="method-focus" width="174" height="98" rx="2"/>
+            <text class="method-label" x="87" y="22">Adjust Tᵢ to<tspan x="87" dy="17">control variance</tspan></text>
+            <text x="87" y="61">↑ Tᵢ if νᵢ &lt; ν<tspan class="method-subscript" baseline-shift="sub">target</tspan></text>
+            <text x="87" y="81">↓ Tᵢ if νᵢ &gt; ν<tspan class="method-subscript" baseline-shift="sub">target</tspan></text>
+          </g>
+          <g id="anc-variance-plot">
+            <g class="method-outline" marker-end="url(#method-detail)">
+              <path d="M36 82V2"/><path d="M36 82H238"/>
+            </g>
+            <path class="method-dashed" d="M50 17C71 17 87 24 103 38S141 54 174 54H224M138 9H160"/>
+            <path class="method-control" d="M50 30C73 30 85 37 103 51S141 67 174 67H224M138 30H160"/>
+            <text class="method-note" x="9" y="44" text-anchor="middle" transform="rotate(-90 9 44)">variance</text>
+            <text class="method-note" x="137" y="104" text-anchor="middle">training</text>
+            <text class="method-note" x="173" y="12">ν<tspan class="method-subscript" baseline-shift="sub">target</tspan></text>
+            <text class="method-note" x="173" y="34">νᵢ</text>
+          </g>
+          <path id="method-wide-connector" d="M174 259H410Q418 259 418 251V131Q418 123 426 123H525"/>
+          <path id="method-compact-connector" d="M157 256V458"/>
+        </defs>
+        <svg class="method-wide" width="100%" height="100%" viewBox="0 0 980 460">
+          <rect class="method-panel" x="1" y="1" width="391" height="458" rx="2"/>
+          <rect class="method-panel" x="408" y="1" width="571" height="458" rx="2"/>
+          <path class="method-divider" d="M1 62H392M408 62H979"/>
+          <text class="method-title" x="20" y="29">(a) Weight Maximization (WM)</text>
+          <text class="method-note" x="20" y="48">Forward-only local credit via outgoing weights</text>
+          <text class="method-title" x="428" y="29">(b) Adaptive Noise Control (ANC)</text>
+          <text class="method-note" x="428" y="48">Inside hidden neuron i</text>
+
+          <use href="#method-wm" x="16" y="70"/>
+          <use href="#method-prev-layer" x="28" y="357"/>
+          <path class="method-forward" d="M158 357V272" marker-end="url(#method-fwd)"/>
+          <path class="method-update" d="M230 321H158" marker-end="url(#method-reward)"/>
+          <text x="145" y="326" text-anchor="end">weight wᵢ</text>
+          <path class="method-forward" d="M28 425H56" marker-end="url(#method-fwd)"/>
+          <text class="method-note" x="66" y="429">forward pass</text>
+          <path class="method-update" d="M212 425H240" marker-end="url(#method-reward)"/>
+          <text class="method-note" x="250" y="429">update path</text>
+
+          <rect class="method-feedback" x="430" y="215" width="527" height="226" rx="2"/>
+          <text class="method-kicker" x="590" y="241">HOMEOSTATIC FEEDBACK</text>
+          <use href="#anc-normalize" x="525" y="78"/>
+          <use href="#anc-sigmoid" x="653" y="90"/>
+          <use href="#anc-sample" x="769" y="90"/>
+          <use href="#anc-average" x="451" y="261"/>
+          <use href="#anc-adjust" x="769" y="261"/>
+          <use href="#anc-variance-plot" x="451" y="326"/>
+          <text class="method-note" x="467" y="112" text-anchor="middle">preact zᵢ</text>
+          <g text-anchor="middle">
+            <text class="method-note" x="917" y="118">output</text>
+            <text x="917" y="139">hᵢ</text>
+          </g>
+          <g class="method-forward" marker-end="url(#method-fwd)">
+            <path d="M627 123H653"/><path d="M743 123H769"/><path d="M859 123H885"/>
+            <path d="M673 291H769"/>
+            <path d="M698 393H848Q856 393 856 385V359"/>
+          </g>
+          <path class="method-dashed" d="M675 156V186Q675 194 667 194H569Q561 194 561 202V261" marker-end="url(#method-detail)"/>
+          <path class="method-control" d="M856 261V202Q856 194 848 194H732Q724 194 724 186V156" marker-end="url(#method-feedback)"/>
+
+          <use href="#method-wide-connector" class="method-connector-halo"/>
+          <use href="#method-wide-connector" class="method-connector" marker-end="url(#method-detail)"/>
+        </svg>
+        <svg class="method-compact" width="100%" height="100%" viewBox="0 0 374 1028">
+          <rect class="method-panel" x="1" y="1" width="372" height="379" rx="2"/>
+          <path class="method-divider" d="M1 48H373"/>
+          <text class="method-title" x="17" y="23">(a) Weight Maximization (WM)</text>
+          <text class="method-note" x="17" y="40">Forward-only local credit via outgoing weights</text>
+
+          <use href="#method-wm" x="15" y="54"/>
+          <use href="#method-prev-layer" x="188" y="337"/>
+          <path class="method-forward" d="M204 337V251Q204 243 196 243H173" marker-end="url(#method-fwd)"/>
+          <path class="method-update" d="M229 307H204" marker-end="url(#method-reward)"/>
+          <text x="212" y="273">wᵢ</text>
+          <path class="method-forward" d="M22 300H44" marker-end="url(#method-fwd)"/>
+          <text class="method-note" x="53" y="304">forward pass</text>
+          <path class="method-update" d="M22 325H44" marker-end="url(#method-reward)"/>
+          <text class="method-note" x="53" y="329">update path</text>
+
+          <g transform="translate(0 26)">
+            <rect class="method-panel" x="1" y="368" width="372" height="633" rx="2"/>
+            <text class="method-title method-compact-anc-title" x="14" y="393">(b) Adaptive Noise<tspan x="14" dy="18">Control (ANC)</tspan></text>
+            <text class="method-note" x="170" y="414">preact zᵢ</text>
+            <rect class="method-feedback" x="12" y="653" width="350" height="337" rx="2"/>
+            <text class="method-kicker" x="88" y="677">HOMEOSTATIC FEEDBACK</text>
+            <use href="#anc-normalize" x="106" y="432"/>
+            <use href="#anc-sigmoid" x="44" y="558"/>
+            <use href="#anc-sample" x="164" y="558"/>
+            <use href="#anc-average" x="34" y="688"/>
+            <use href="#anc-adjust" x="87" y="881"/>
+            <use href="#anc-variance-plot" x="44" y="758"/>
+            <g text-anchor="middle">
+              <text class="method-note" x="307" y="584">output</text>
+              <text x="307" y="605">hᵢ</text>
+            </g>
+            <g class="method-forward" marker-end="url(#method-fwd)">
+              <path d="M157 522V530Q157 538 149 538H97Q89 538 89 546V558"/>
+              <path d="M134 591H164"/><path d="M254 591H276"/>
+              <path d="M34 718H31Q23 718 23 726V905Q23 913 31 913H87"/>
+              <path d="M286 825H289V860Q289 868 281 868H234Q226 868 226 876V881"/>
+            </g>
+            <path class="method-dashed" d="M70 624V688" marker-end="url(#method-detail)"/>
+            <path class="method-control" d="M261 928H312Q320 928 320 920V650Q320 642 312 642H122Q114 642 114 634V624" marker-end="url(#method-feedback)"/>
+          </g>
+
+          <use href="#method-compact-connector" class="method-connector-halo"/>
+          <use href="#method-compact-connector" class="method-connector" marker-end="url(#method-detail)"/>
+        </svg>
+      </svg>
+      <figcaption><b>(a)</b> Hidden layers use changes in their outgoing weights to make pipelined REINFORCE updates during forward visits. The output layer uses the objective gradient. <b>(b)</b> Each neuron normalizes its preactivation, adapts its temperature to the variance target, and samples a bipolar Bernoulli-sigmoid output.</figcaption>
+    </figure>
+    <div class="subsec">
+      <h3 class="subhead" data-in>Every component of ANC is essential.</h3>
+      <figure class="figcard ablation" id="ablation" aria-labelledby="ablation-title">
+        <div class="fighead">
+          <span class="title" id="ablation-title"><span class="fig-id">Ablation · CIFAR-10</span>8 hidden layers</span>
+          <span class="ablation-scale">0–100% test accuracy</span>
+        </div>
+        <table class="ablation-table" aria-describedby="ablation-caption" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" class="ablation-variant-heading">Variant</th>
+              <th scope="col" role="columnheader" class="ablation-det">Deterministic-hidden <small>Tᵢ → 0</small></th>
+              <th scope="col" role="columnheader" class="ablation-stoch">Stochastic-hidden <small>Training Tᵢ</small></th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th scope="row" role="rowheader">Full WM+ANC</th>
+              <td class="ablation-det" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:93.28%"></i></span>
+                  <span class="ablation-value"><b>93.28</b> ± 0.14%</span>
+                  <span class="ablation-delta">—</span>
+                </div>
+              </td>
+              <td class="ablation-stoch" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:92.92%"></i></span>
+                  <span class="ablation-value"><b>92.92</b> ± 0.13%</span>
+                  <span class="ablation-delta">—</span>
+                </div>
+              </td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">No preactivation normalization</th>
+              <td class="ablation-det" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:90.68%"></i></span>
+                  <span class="ablation-value"><b>90.68</b> ± 0.06%</span>
+                  <span class="ablation-delta">−2.60 pp</span>
+                </div>
+              </td>
+              <td class="ablation-stoch" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:90.63%"></i></span>
+                  <span class="ablation-value"><b>90.63</b> ± 0.04%</span>
+                  <span class="ablation-delta">−2.29 pp</span>
+                </div>
+              </td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">No noise adaptation (fixed Tᵢ)</th>
+              <td class="ablation-det" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:90.03%"></i></span>
+                  <span class="ablation-value"><b>90.03</b> ± 0.15%</span>
+                  <span class="ablation-delta">−3.25 pp</span>
+                </div>
+              </td>
+              <td class="ablation-stoch" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:46.01%"></i></span>
+                  <span class="ablation-value"><b>46.01</b> ± 0.74%</span>
+                  <span class="ablation-delta">−46.91 pp</span>
+                </div>
+              </td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Unipolar {0, 1} outputs</th>
+              <td class="ablation-det" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:76.30%"></i></span>
+                  <span class="ablation-value"><b>76.30</b> ± 2.36%</span>
+                  <span class="ablation-delta">−16.98 pp</span>
+                </div>
+              </td>
+              <td class="ablation-stoch" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:53.86%"></i></span>
+                  <span class="ablation-value"><b>53.86</b> ± 7.37%</span>
+                  <span class="ablation-delta">−39.06 pp</span>
+                </div>
+              </td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">No WM credit (Pure REINFORCE)</th>
+              <td class="ablation-det" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:36.02%"></i></span>
+                  <span class="ablation-value"><b>36.02</b> ± 0.17%</span>
+                  <span class="ablation-delta">−57.26 pp</span>
+                </div>
+              </td>
+              <td class="ablation-stoch" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:36.17%"></i></span>
+                  <span class="ablation-value"><b>36.17</b> ± 0.09%</span>
+                  <span class="ablation-delta">−56.75 pp</span>
+                </div>
+              </td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">No ANC</th>
+              <td class="ablation-det" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:10.00%"></i></span>
+                  <span class="ablation-value"><b>10.00</b> ± 0.00%</span>
+                  <span class="ablation-delta">−83.28 pp</span>
+                </div>
+              </td>
+              <td class="ablation-stoch" role="cell">
+                <div class="ablation-metric">
+                  <span class="ablation-track" aria-hidden="true"><i style="width:10.00%"></i></span>
+                  <span class="ablation-value"><b>10.00</b> ± 0.00%</span>
+                  <span class="ablation-delta">−82.92 pp</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <figcaption id="ablation-caption">Table 4. Test accuracy is mean ± standard error across three seeds. Badges show the change from full WM+ANC in percentage points (pp) for the same evaluation mode.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="results">
+  <div class="wrap">
+    <p class="kicker" data-in>03 · Results</p>
+    <h2 data-in>Matching backpropagation across RL and vision.</h2>
+    <p class="lede" data-in>WM+ANC approaches or exceeds continuous backpropagation across five MinAtar games, five raw-pixel Atari games at 200M frames, and three supervised image benchmarks using forward-only updates. We also evaluate a <strong>fully binary</strong> variant<sup class="cite-ref"><a href="#ref-9">[9]</a>,<a href="#ref-10">[10]</a></sup> that binarizes hidden weights alongside activations to enable much faster inference.</p>
+    <figure class="figcard" data-in>
+      <div class="fighead">
+        <div class="controls">
+          <span class="fig-id" aria-hidden="true">FIG 03</span>
+          <div class="tabs" id="benchmark-domain" role="group" aria-label="Benchmark domain">
+            <button type="button" data-value="minatar" aria-pressed="true">MinAtar (200M)</button>
+            <button type="button" data-value="atari" aria-pressed="false">Raw-pixel Atari (200M)</button>
+            <button type="button" data-value="residual" aria-pressed="false">Supervised (Residual)</button>
+            <button type="button" data-value="no_skip" aria-pressed="false">Supervised (No-skip)</button>
+          </div>
+          <div class="tabs metric-tabs" id="benchmark-metric" role="group" aria-label="Benchmark metric"></div>
+        </div>
+        <div class="legend" aria-hidden="true"><span><i class="dash" style="color:var(--orange)"></i>Backprop reference</span></div>
+      </div>
+      <div class="chart" id="chart-benchmarks"></div>
+      <figcaption>Deterministic-hidden evaluation, mean ± SE across three seeds. The five-game mean is normalized to the Backprop mean for each game; STE Backprop uses straight-through gradient estimation<sup class="cite-ref"><a href="#ref-11">[11]</a></sup>.</figcaption>
+    </figure>
+    <details class="more" data-in>
+      <summary>Full tables: MinAtar, raw-pixel Atari, and supervised learning</summary>
+      <div class="tw" tabindex="0" role="region" aria-label="Table 1 · MinAtar final return at 200M frames">
+        <table id="table-minatar"><caption>Table 1 · MinAtar final return at 200M frames</caption>
+          <thead><tr><th scope="col">Game</th><th scope="col">Backprop</th><th scope="col">WM+ANC (Ours)</th><th scope="col">WM+ANC (Fully Binary)</th><th scope="col">STE Backprop</th><th scope="col">Plain WM</th></tr></thead>
+          <tbody>
+            <tr><td>Asterix</td><td>56.2 ± 2.8</td><td class=highlight>65.3 ± 0.5</td><td>63.0 ± 1.2</td><td>65.6 ± 4.7</td><td>41.8 ± 6.3</td></tr>
+            <tr><td>Breakout</td><td>926.4 ± 162.5</td><td class=highlight>1,026.7 ± 55.0</td><td>567.1 ± 193.4</td><td>1,104.5 ± 281.4</td><td>404.1 ± 404.1</td></tr>
+            <tr><td>Freeway</td><td>67.7 ± 0.1</td><td class=highlight>68.4 ± 0.1</td><td>67.6 ± 0.2</td><td>67.8 ± 0.2</td><td>45.1 ± 22.6</td></tr>
+            <tr><td>Seaquest</td><td>173.7 ± 4.7</td><td class=highlight>146.0 ± 5.7</td><td>139.9 ± 3.5</td><td>140.4 ± 8.9</td><td>0.0 ± 0.0</td></tr>
+            <tr><td>Space Invaders</td><td>3,613.9 ± 29.7</td><td class=highlight>3,332.2 ± 113.9</td><td>2,462.9 ± 45.4</td><td>1,742.5 ± 38.9</td><td>668.8 ± 668.8</td></tr>
+            <tr class="mean"><td>Mean (% of BP)</td><td>100.0 ± 3.7</td><td class=highlight>100.8 ± 1.5</td><td>84.4 ± 4.2</td><td>93.0 ± 6.4</td><td>40.6 ± 11.8</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tw" tabindex="0" role="region" aria-label="Table 2 · Raw-pixel Atari final return at 200M frames">
+        <table id="table-atari"><caption>Table 2 · Raw-pixel Atari final return at 200M frames</caption>
+          <thead><tr><th scope="col">Game</th><th scope="col">Backprop</th><th scope="col">WM+ANC (Ours)</th><th scope="col">WM+ANC (Fully Binary)</th><th scope="col">STE (LayerNorm)</th><th scope="col">Plain WM</th></tr></thead>
+          <tbody>
+            <tr><td>Asterix</td><td>5,104.2 ± 2,949.1</td><td class=highlight>5,206.2 ± 145.8</td><td>3,068.2 ± 114.3</td><td>6,301.6 ± 89.9</td><td>433.9 ± 115.2</td></tr>
+            <tr><td>Breakout</td><td>290.8 ± 93.9</td><td class=highlight>331.2 ± 8.7</td><td>234.9 ± 7.2</td><td>356.9 ± 10.2</td><td>1.3 ± 0.1</td></tr>
+            <tr><td>Freeway</td><td>33.0 ± 0.3</td><td class=highlight>27.7 ± 0.8</td><td>30.7 ± 0.9</td><td>33.0 ± 0.3</td><td>21.9 ± 0.3</td></tr>
+            <tr><td>Seaquest</td><td>1,502.3 ± 554.7</td><td class=highlight>1,783.3 ± 12.8</td><td>1,711.9 ± 13.4</td><td>1,843.8 ± 7.2</td><td>293.5 ± 167.5</td></tr>
+            <tr><td>Space Invaders</td><td>2,713.1 ± 19.3</td><td class=highlight>1,858.6 ± 181.7</td><td>682.0 ± 26.7</td><td>1,879.8 ± 69.9</td><td>279.8 ± 14.0</td></tr>
+            <tr class="mean"><td>Mean (% of BP)</td><td>100.0 ± 15.2</td><td class=highlight>97.4 ± 1.7</td><td>74.6 ± 0.9</td><td>107.6 ± 1.0</td><td>21.0 ± 2.3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tw" tabindex="0" role="region" aria-label="Table 3 · Supervised image classification test accuracy (%)">
+        <table id="table-supervised"><caption>Table 3 · Supervised image classification test accuracy (%)</caption>
+          <thead><tr><th scope="col">Dataset</th><th scope="col">Backprop</th><th scope="col">WM+ANC (Ours)</th><th scope="col">WM+ANC (Fully Binary)</th><th scope="col">STE Backprop</th><th scope="col">Plain WM</th></tr></thead>
+          <tbody>
+            <tr class="grp"><td colspan="6">Residual</td></tr>
+            <tr><td>MNIST</td><td>99.71 ± 0.01</td><td class=highlight>99.63 ± 0.02</td><td>99.15 ± 0.01</td><td>99.67 ± 0.02</td><td>99.02 ± 0.02</td></tr>
+            <tr><td>Fashion-MNIST</td><td>94.36 ± 0.06</td><td class=highlight>93.55 ± 0.17</td><td>89.97 ± 0.02</td><td>93.41 ± 0.09</td><td>88.19 ± 0.30</td></tr>
+            <tr><td>CIFAR-10</td><td>93.98 ± 0.11</td><td class=highlight>93.28 ± 0.14</td><td>88.53 ± 0.17</td><td>91.33 ± 0.03</td><td>54.53 ± 2.78</td></tr>
+            <tr class="grp"><td colspan="6">No-skip</td></tr>
+            <tr><td>MNIST</td><td>99.66 ± 0.02</td><td class=highlight>99.60 ± 0.01</td><td>99.45 ± 0.05</td><td>99.61 ± 0.02</td><td>11.86 ± 0.51</td></tr>
+            <tr><td>Fashion-MNIST</td><td>94.47 ± 0.03</td><td class=highlight>93.60 ± 0.08</td><td>89.54 ± 0.16</td><td>93.71 ± 0.13</td><td>87.72 ± 0.13</td></tr>
+            <tr><td>CIFAR-10</td><td>94.37 ± 0.10</td><td class=highlight>92.71 ± 0.14</td><td>88.86 ± 0.05</td><td>92.19 ± 0.21</td><td>10.00 ± 0.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <div class="subsec">
+      <h3 class="subhead" data-in>Learning curves match backpropagation across 200M frames.</h3>
+      <figure class="figcard" data-in>
+        <div class="fighead">
+          <div class="controls">
+            <span class="fig-id" aria-hidden="true">FIG 04</span>
+            <div class="tabs" id="curve-domain" role="group" aria-label="Learning curve domain">
+              <button type="button" data-value="minatar" aria-pressed="true">MinAtar</button>
+              <button type="button" data-value="atari" aria-pressed="false">Raw-pixel Atari</button>
+            </div>
+            <div class="tabs metric-tabs" id="curve-game" role="group" aria-label="Learning curve game">
+              <button type="button" data-value="asterix" aria-pressed="false">Asterix</button>
+              <button type="button" data-value="breakout" aria-pressed="true">Breakout</button>
+              <button type="button" data-value="freeway" aria-pressed="false">Freeway</button>
+              <button type="button" data-value="seaquest" aria-pressed="false">Seaquest</button>
+              <button type="button" data-value="space_invaders" aria-pressed="false">Space Invaders</button>
+            </div>
+          </div>
+          <div class="legend" id="curve-legend"></div>
+        </div>
+        <div class="chart" id="chart-curves"></div>
+        <figcaption>Shading shows ±1 SE across three seeds. Hover, tap, or use the arrow keys on the focused chart to inspect evaluations.</figcaption>
+      </figure>
+    </div>
+
+    <div class="subsec">
+      <h3 class="subhead" data-in>Scaling cleanly with width and up to 32 hidden layers.</h3>
+      <p class="lede" data-in>Using the same hyperparameters throughout, WM+ANC scales reliably to wider networks and deeper architectures up to 32 hidden layers, closely tracking backpropagation where plain Weight Maximization collapses.</p>
+      <figure class="figcard" data-in>
+        <div class="fighead">
+          <div class="controls">
+            <span class="fig-id" aria-hidden="true">FIG 05</span>
+            <div class="tabs" id="scaling-mode" role="group" aria-label="CIFAR-10 scaling view">
+              <button type="button" data-value="zoom" aria-pressed="true">Zoomed: Top 3 methods</button>
+              <button type="button" data-value="full" aria-pressed="false">Full 0–100%: All 5 methods</button>
+            </div>
+          </div>
+          <div class="legend" id="scaling-legend"></div>
+        </div>
+        <div class="pair">
+          <div><p class="sub">Channel width · Depth 8</p><div class="chart" id="chart-width"></div></div>
+          <div><p class="sub">Hidden depth · Width 96</p><div class="chart" id="chart-depth"></div></div>
+        </div>
+        <figcaption>Mean CIFAR-10 test accuracy with ±1 SE shading across three seeds. Toggle the full view to include Plain WM and Pure REINFORCE.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="speed">
+  <div class="wrap">
+    <p class="kicker" data-in>04 · Binary speed</p>
+    <h2 data-in>Up to 15.2× faster inference. Over 96% smaller weights.</h2>
+    <p class="lede" data-in>Although binarizing hidden weights lowers accuracy modestly, the fully binary variant replaces floating-point hidden layers with fast binary operations, delivering up to 15.2× faster CPU inference, up to 10.0× faster GPU inference, and over 96% smaller model weights.</p>
+    <figure class="figcard" data-in>
+      <div class="fighead">
+        <div class="controls">
+          <span class="fig-id" aria-hidden="true">FIG 06</span>
+          <div class="tabs" id="speed-device" role="group" aria-label="Inference hardware">
+            <button type="button" data-value="cpu" aria-pressed="true">CPU</button>
+            <button type="button" data-value="gpu" aria-pressed="false">GPU</button>
+          </div>
+          <div class="tabs" id="speed-batch" role="group" aria-label="Inference batch size">
+            <button type="button" data-value="64" aria-pressed="true">Batch 64</button>
+            <button type="button" data-value="1" aria-pressed="false">Batch 1</button>
+          </div>
+        </div>
+        <div class="legend" id="speed-legend"></div>
+      </div>
+      <div class="chart" id="chart-speed"></div>
+      <figcaption>Median forward-pass latency in milliseconds on an Intel Xeon CPU and NVIDIA RTX 5090 GPU. Speedups are relative to the continuous network.</figcaption>
+    </figure>
+    <div class="cards">
+      <div class="card" data-spec="SPEEDUP 04A · END-TO-END LATENCY" data-in><div class="n">3.5×–15.2×</div><h4>CPU inference speedup</h4><p>2.6×–10.0× faster on a single RTX 5090 GPU across the four network architectures.</p></div>
+      <div class="card" data-spec="MEMORY 04B · WEIGHT FOOTPRINT" data-in><div class="n">&gt;96%</div><h4>weight memory reduction</h4><p>Over 96% smaller weights across MinAtar (182 → 7.0 MiB), Atari (167 → 5.6 MiB), MNIST/FMNIST (7.2 → 0.25 MiB), and CIFAR-10 (258 → 8.2 MiB).</p></div>
+    </div>
+    <details class="more" data-in>
+      <summary>Full inference latency tables (batch 64 and batch 1)</summary>
+      <div class="tw" tabindex="0" role="region" aria-label="Table 5 · Median forward-pass latency (ms), batch 64">
+        <table id="table-batch-64"><caption>Table 5 · Median forward-pass latency (ms), batch 64</caption>
+          <thead><tr><th rowspan="2" scope="col">Setting</th><th colspan="3" scope="colgroup">CPU (ms)</th><th colspan="3" scope="colgroup">GPU (ms)</th></tr><tr><th scope="col">Continuous</th><th scope="col">Binary-activation</th><th scope="col">Fully binary</th><th scope="col">Continuous</th><th scope="col">Binary-activation</th><th scope="col">Fully binary</th></tr></thead>
+          <tbody>
+            <tr><td>MinAtar</td><td>10.11</td><td>5.82 (1.74×)</td><td class=highlight>1.84 (5.49×)</td><td>0.63</td><td>0.56 (1.12×)</td><td class=highlight>0.11 (5.51×)</td></tr>
+            <tr><td>Atari</td><td>16.36</td><td>11.39 (1.44×)</td><td class=highlight>4.47 (3.66×)</td><td>0.91</td><td>0.86 (1.07×)</td><td class=highlight>0.19 (4.80×)</td></tr>
+            <tr><td>MNIST / FMNIST</td><td>23.48</td><td>16.07 (1.46×)</td><td class=highlight>6.63 (3.54×)</td><td>1.17</td><td>0.98 (1.20×)</td><td class=highlight>0.18 (6.52×)</td></tr>
+            <tr><td>CIFAR-10</td><td>606.44</td><td>501.58 (1.21×)</td><td class=highlight>128.41 (4.72×)</td><td>28.71</td><td>28.00 (1.03×)</td><td class=highlight>2.88 (9.95×)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tw" tabindex="0" role="region" aria-label="Table A3 · Median forward-pass latency (ms), batch 1">
+        <table id="table-batch-1"><caption>Table A3 · Median forward-pass latency (ms), batch 1</caption>
+          <thead><tr><th rowspan="2" scope="col">Setting</th><th colspan="3" scope="colgroup">CPU (ms)</th><th colspan="3" scope="colgroup">GPU (ms)</th></tr><tr><th scope="col">Continuous</th><th scope="col">Binary-activation</th><th scope="col">Fully binary</th><th scope="col">Continuous</th><th scope="col">Binary-activation</th><th scope="col">Fully binary</th></tr></thead>
+          <tbody>
+            <tr><td>MinAtar</td><td>2.74</td><td>2.47 (1.11×)</td><td class=highlight>0.18 (15.22×)</td><td>0.176</td><td>0.135 (1.30×)</td><td class=highlight>0.048 (3.69×)</td></tr>
+            <tr><td>Atari</td><td>2.90</td><td>2.24 (1.30×)</td><td class=highlight>0.23 (12.43×)</td><td>0.172</td><td>0.145 (1.18×)</td><td class=highlight>0.045 (3.82×)</td></tr>
+            <tr><td>MNIST / FMNIST</td><td>1.32</td><td>0.89 (1.47×)</td><td class=highlight>0.35 (3.74×)</td><td>0.118</td><td>0.090 (1.31×)</td><td class=highlight>0.045 (2.62×)</td></tr>
+            <tr><td>CIFAR-10</td><td>19.51</td><td>7.55 (2.58×)</td><td class=highlight>2.02 (9.66×)</td><td>1.123</td><td>1.118 (1.00×)</td><td class=highlight>0.190 (5.90×)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="block" id="start">
+  <div class="wrap">
+    <p class="kicker" data-in>05 · Get started</p>
+    <h2 data-in>Reproduce any benchmark in one command.</h2>
+    <p class="lede" data-in>The repository includes JAX implementations for MinAtar, raw-pixel Atari, supervised vision, eligibility traces<sup class="cite-ref"><a href="#ref-4">[4]</a>,<a href="#ref-12">[12]</a></sup>, and pipelined backpropagation<sup class="cite-ref"><a href="#ref-13">[13]</a>,<a href="#ref-14">[14]</a></sup>.</p>
+    <div class="term" data-in>
+      <div class="bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>Terminal · Quickstart</span></div>
+<pre><code><span class="p">$ </span><span class="k">git</span> <span class="s">clone</span> <span class="a">https://github.com/dualverse-ai/adaptive-noise-control.git</span>
+<span class="p">$ </span><span class="k">cd</span> <span class="a">adaptive-noise-control</span>
+<span class="p">$ </span><span class="k">python3</span> <span class="f">-m</span> pip install <span class="f">-r</span> requirements.txt
+
+<span class="c"># MinAtar and raw-pixel Atari</span>
+<span class="p">$ </span><span class="k">python</span> <span class="s">train_minatar.py</span> <span class="f">--config</span> configs/minatar_wm_anc.json \
+    <span class="f">--game</span> breakout <span class="f">--seed</span> <span class="n">6311</span> <span class="f">--out</span> runs/breakout
+<span class="p">$ </span><span class="k">python</span> <span class="s">train_atari.py</span> <span class="f">--config</span> configs/atari_wm_anc.json \
+    <span class="f">--game</span> breakout <span class="f">--seed</span> <span class="n">1</span> <span class="f">--out</span> runs/atari_breakout
+
+<span class="c"># CIFAR-10 at 32 hidden layers</span>
+<span class="p">$ </span><span class="k">python</span> <span class="s">train_supervised.py</span> <span class="f">--config</span> configs/cifar10_wm_anc.json \
+    <span class="f">--depth</span> <span class="n">32</span> <span class="f">--filters</span> <span class="n">96</span> <span class="f">--out</span> runs/cifar10_d32
+
+<span class="c"># MinAtar with eligibility traces</span>
+<span class="p">$ </span><span class="k">python</span> <span class="s">train_minatar.py</span> <span class="f">--config</span> configs/minatar_traces_wm_anc.json \
+    <span class="f">--game</span> breakout <span class="f">--trace-lambda</span> <span class="n">0.75</span> <span class="f">--rollout</span> <span class="n">1000</span> <span class="f">--envs</span> <span class="n">64</span></code></pre>
+    </div>
+    <p class="note" data-in>Installation and options are in the <a href="https://github.com/dualverse-ai/adaptive-noise-control">GitHub repository</a>. The full reproduction matrix is in <a href="https://github.com/dualverse-ai/adaptive-noise-control/blob/main/docs/experiments.md"><code>docs/experiments.md</code></a>.</p>
+  </div>
+</section>
+
+<section class="block alt" id="discovery">
+  <div class="wrap">
+    <p class="kicker" data-in>06 · How it was discovered</p>
+    <h2 data-in>Found by an AI agent. Verified and extended by human researchers.</h2>
+    <p class="lede" data-in>As part of DualverseAI’s Autonomous Research Program, we asked autonomous AI agents to stabilize Weight Maximization and scale it to eight hidden layers with performance comparable to backpropagation on MinAtar. The agent used rStation for research guidance and to share its findings. <a href="https://rstation.ai/">rStation</a> · <a href="https://dualverse.ai/auto_research">Autonomous Research Program</a></p>
+    <div class="flow">
+      <div class="flow-step" data-in>
+        <div class="flow-top"><div class="flow-n">STAGE 01</div><div class="flow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="2"/><path d="M12 3v4M9 12h.01M15 12h.01M9.5 16h5"/></svg></div></div>
+        <h4>rStation autonomous research</h4><p>The AI agent discovered Adaptive Noise Control and stabilized 8-layer MinAtar training. It <a href="https://rstation.ai/problems/machine_learning/papers/10/v1">published its finding on rStation</a>.</p>
+      </div>
+      <div class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div>
+      <div class="flow-step" data-in>
+        <div class="flow-top"><div class="flow-n">STAGE 02</div><div class="flow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8.5 11l1.8 1.8 3.4-3.6"/></svg></div></div>
+        <h4>Human editors select the finding</h4><p>The authors reviewed the MinAtar result and selected it for verification and broader study.</p>
+      </div>
+      <div class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div>
+      <div class="flow-step" data-in>
+        <div class="flow-top"><div class="flow-n">STAGE 03</div><div class="flow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div></div>
+        <h4>Human researchers verify and extend</h4><p>The authors verified the discovery outside rStation, extended the evaluation to raw-pixel Atari, supervised vision up to 32 hidden layers, and fully binary weights, and prepared the paper and open-source code.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="citation">
+  <div class="wrap">
+    <p class="kicker" data-in>07 · Citation</p>
+    <h2 data-in>Cite Adaptive Noise Control.</h2>
+    <div class="cite" data-in><button class="copy" type="button" id="copy-bib" aria-live="polite">Copy</button>
+<pre><code id="bibtex"><span class="k">@misc</span>{<span class="a">chung2026anc</span>,
+  <span class="f">title </span> = <span class="q">{Training Deep Networks as Teams of Reinforcement Learning Agents}</span>,
+  <span class="f">author</span> = <span class="q">{Chung, Stephen and Du, Wenyu}</span>,
+  <span class="f">year  </span> = <span class="q">{2026}</span>,
+  <span class="f">url   </span> = <span class="q">{https://dualverse.ai/auto_research}</span>
+}</code></pre></div>
+  </div>
+</section>
+
+<section class="block alt" id="references">
+  <div class="wrap">
+    <p class="kicker" data-in>08 · References</p>
+    <h2 data-in>References</h2>
+    <ol class="ref-list" data-in>
+      <li id="ref-1">
+        <span class="ref-num">[1]</span>
+        <span class="ref-body">Andrew G. Barto. Learning by Statistical Cooperation of Self-Interested Neuron-Like Computing Elements. <em>Human Neurobiology</em>, 4(4):229–256, 1985.</span>
+      </li>
+      <li id="ref-2">
+        <span class="ref-num">[2]</span>
+        <span class="ref-body">Philip S. Thomas. Policy Gradient Coagent Networks. <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, pp. 1944–1952, 2011.</span>
+      </li>
+      <li id="ref-3">
+        <span class="ref-num">[3]</span>
+        <span class="ref-body">Ronald J. Williams. Simple Statistical Gradient-Following Algorithms for Connectionist Reinforcement Learning. <em>Machine Learning</em>, 8(3–4):229–256, 1992.</span>
+      </li>
+      <li id="ref-4">
+        <span class="ref-num">[4]</span>
+        <span class="ref-body">Wulfram Gerstner, Marco Lehmann, Vasiliki Liakoni, Dane Corneil, and Johanni Brea. Eligibility Traces and Plasticity on Behavioral Time Scales: Experimental Support of NeoHebbian Three-Factor Learning Rules. <em>Frontiers in Neural Circuits</em>, 12:53, 2018.</span>
+      </li>
+      <li id="ref-5">
+        <span class="ref-num">[5]</span>
+        <span class="ref-body">David E. Rumelhart, Geoffrey E. Hinton, and Ronald J. Williams. Learning Representations by Back-Propagating Errors. <em>Nature</em>, 323(6088):533–536, 1986.</span>
+      </li>
+      <li id="ref-6">
+        <span class="ref-num">[6]</span>
+        <span class="ref-body">Timothy P. Lillicrap, Daniel Cownden, Douglas B. Tweed, and Colin J. Akerman. Random Synaptic Feedback Weights Support Error Backpropagation for Deep Learning. <em>Nature Communications</em>, 7:13276, 2016.</span>
+      </li>
+      <li id="ref-7">
+        <span class="ref-num">[7]</span>
+        <span class="ref-body">Timothy P. Lillicrap, Adam Santoro, Luke Marris, Colin J. Akerman, and Geoffrey Hinton. Backpropagation and the Brain. <em>Nature Reviews Neuroscience</em>, 21(6):335–346, 2020.</span>
+      </li>
+      <li id="ref-8">
+        <span class="ref-num">[8]</span>
+        <span class="ref-body">Stephen Chung. Learning by Competition of Self-Interested Reinforcement Learning Agents. <em>Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)</em>, 2022.</span>
+      </li>
+      <li id="ref-9">
+        <span class="ref-num">[9]</span>
+        <span class="ref-body">Itay Hubara, Matthieu Courbariaux, Daniel Soudry, Ran El-Yaniv, and Yoshua Bengio. Binarized Neural Networks. <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, vol. 29, 2016.</span>
+      </li>
+      <li id="ref-10">
+        <span class="ref-num">[10]</span>
+        <span class="ref-body">Mohammad Rastegari, Vicente Ordonez, Joseph Redmon, and Ali Farhadi. XNOR-Net: ImageNet Classification Using Binary Convolutional Neural Networks. <em>European Conference on Computer Vision (ECCV)</em>, pp. 525–542, 2016.</span>
+      </li>
+      <li id="ref-11">
+        <span class="ref-num">[11]</span>
+        <span class="ref-body">Yoshua Bengio, Nicholas Léonard, and Aaron Courville. Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation. <em>arXiv preprint arXiv:1308.3432</em>, 2013.</span>
+      </li>
+      <li id="ref-12">
+        <span class="ref-num">[12]</span>
+        <span class="ref-body">Richard S. Sutton and Andrew G. Barto. <em>Reinforcement Learning: An Introduction</em> (2nd ed.). MIT Press, 2018.</span>
+      </li>
+      <li id="ref-13">
+        <span class="ref-num">[13]</span>
+        <span class="ref-body">Zhouyuan Huo, Bin Gu, Qian Yang, and Heng Huang. Decoupled Parallel Backpropagation with Convergence Guarantee. <em>International Conference on Machine Learning (ICML)</em>, pp. 2098–2106, 2018.</span>
+      </li>
+      <li id="ref-14">
+        <span class="ref-num">[14]</span>
+        <span class="ref-body">Deepak Narayanan, Aaron Harlap, Amar Phanishayee, Vivek Seshadri, Nikhil R. Devanur, Gregory R. Ganger, Phillip B. Gibbons, and Matei Zaharia. PipeDream: Generalized Pipeline Parallelism for DNN Training. <em>ACM Symposium on Operating Systems Principles (SOSP)</em>, pp. 1–15, 2019.</span>
+      </li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>Adaptive Noise Control · DualverseAI · 2026 · Code <a href="https://github.com/dualverse-ai/adaptive-noise-control/blob/main/LICENSE">Apache-2.0</a> · Paper <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span><span class="foot-spec" aria-hidden="true">COAGENT NETWORKS // ANC</span></div></footer>
+<script type="application/json" id="anc-data">
+{
+"benchmarks":{"minatar":{"asterix":{"BP":[56.2,2.8],"DWM":[65.3,0.5],"DWM_FB":[63.0,1.2],"STE":[65.6,4.7],"WM":[41.8,6.3]},"breakout":{"BP":[926.4,162.5],"DWM":[1026.7,55.0],"DWM_FB":[567.1,193.4],"STE":[1104.5,281.4],"WM":[404.1,404.1]},"freeway":{"BP":[67.7,0.1],"DWM":[68.4,0.1],"DWM_FB":[67.6,0.2],"STE":[67.8,0.2],"WM":[45.1,22.6]},"seaquest":{"BP":[173.7,4.7],"DWM":[146.0,5.7],"DWM_FB":[139.9,3.5],"STE":[140.4,8.9],"WM":[0.0,0.0]},"space_invaders":{"BP":[3613.9,29.7],"DWM":[3332.2,113.9],"DWM_FB":[2462.9,45.4],"STE":[1742.5,38.9],"WM":[668.8,668.8]},"mean":{"BP":[100.0,3.7],"DWM":[100.8,1.5],"DWM_FB":[84.4,4.2],"STE":[93.0,6.4],"WM":[40.6,11.8]}},"atari":{"asterix":{"BP":[5104.2,2949.1],"DWM":[5206.2,145.8],"DWM_FB":[3068.2,114.3],"STE":[6301.6,89.9],"WM":[433.9,115.2]},"breakout":{"BP":[290.8,93.9],"DWM":[331.2,8.7],"DWM_FB":[234.9,7.2],"STE":[356.9,10.2],"WM":[1.3,0.1]},"freeway":{"BP":[33.0,0.3],"DWM":[27.7,0.8],"DWM_FB":[30.7,0.9],"STE":[33.0,0.3],"WM":[21.9,0.3]},"seaquest":{"BP":[1502.3,554.7],"DWM":[1783.3,12.8],"DWM_FB":[1711.9,13.4],"STE":[1843.8,7.2],"WM":[293.5,167.5]},"space_invaders":{"BP":[2713.1,19.3],"DWM":[1858.6,181.7],"DWM_FB":[682.0,26.7],"STE":[1879.8,69.9],"WM":[279.8,14.0]},"mean":{"BP":[100.0,15.2],"DWM":[97.4,1.7],"DWM_FB":[74.6,0.9],"STE":[107.6,1.0],"WM":[21.0,2.3]}},"residual":{"mnist":{"BP":[99.71,0.01],"DWM":[99.63,0.02],"DWM_FB":[99.15,0.01],"STE":[99.67,0.02],"WM":[99.02,0.02]},"fmnist":{"BP":[94.36,0.06],"DWM":[93.55,0.17],"DWM_FB":[89.97,0.02],"STE":[93.41,0.09],"WM":[88.19,0.3]},"cifar10":{"BP":[93.98,0.11],"DWM":[93.28,0.14],"DWM_FB":[88.53,0.17],"STE":[91.33,0.03],"WM":[54.53,2.78]}},"no_skip":{"mnist":{"BP":[99.66,0.02],"DWM":[99.6,0.01],"DWM_FB":[99.45,0.05],"STE":[99.61,0.02],"WM":[11.86,0.51]},"fmnist":{"BP":[94.47,0.03],"DWM":[93.6,0.08],"DWM_FB":[89.54,0.16],"STE":[93.71,0.13],"WM":[87.72,0.13]},"cifar10":{"BP":[94.37,0.1],"DWM":[92.71,0.14],"DWM_FB":[88.86,0.05],"STE":[92.19,0.21],"WM":[10.0,0.0]}}},
+"latency":{"64":{"cpu":{"MinAtar":[["10.11",null],["5.82","1.74"],["1.84","5.49"]],"Atari":[["16.36",null],["11.39","1.44"],["4.47","3.66"]],"MNIST / FMNIST":[["23.48",null],["16.07","1.46"],["6.63","3.54"]],"CIFAR-10":[["606.44",null],["501.58","1.21"],["128.41","4.72"]]},"gpu":{"MinAtar":[["0.63",null],["0.56","1.12"],["0.11","5.51"]],"Atari":[["0.91",null],["0.86","1.07"],["0.19","4.80"]],"MNIST / FMNIST":[["1.17",null],["0.98","1.20"],["0.18","6.52"]],"CIFAR-10":[["28.71",null],["28.00","1.03"],["2.88","9.95"]]}},"1":{"cpu":{"MinAtar":[["2.74",null],["2.47","1.11"],["0.18","15.22"]],"Atari":[["2.90",null],["2.24","1.30"],["0.23","12.43"]],"MNIST / FMNIST":[["1.32",null],["0.89","1.47"],["0.35","3.74"]],"CIFAR-10":[["19.51",null],["7.55","2.58"],["2.02","9.66"]]},"gpu":{"MinAtar":[["0.176",null],["0.135","1.30"],["0.048","3.69"]],"Atari":[["0.172",null],["0.145","1.18"],["0.045","3.82"]],"MNIST / FMNIST":[["0.118",null],["0.090","1.31"],["0.045","2.62"]],"CIFAR-10":[["1.123",null],["1.118","1.00"],["0.190","5.90"]]}}},
+"curves":{"minatar":{"asterix":{"BP":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.518,16.182,21.216,25.971,27.753,31.508,31.648,40.177,46.753,49.167,56.185],"se":[0.048,1.223,0.64,0.904,1.573,1.652,0.943,3.203,1.341,0.881,2.817],"seeds":[[0.609,13.859,20.484,24.352,24.648,33.734,32.914,34.555,44.156,47.445,52.023],[0.5,18.008,22.492,26.086,28.867,32.508,32.227,40.328,48.633,49.703,61.555],[0.445,16.68,20.672,27.477,29.742,28.281,29.805,45.648,47.469,50.352,54.977]]},"DWM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.552,10.833,27.677,33.753,41.206,48.578,49.586,51.966,56.133,59.003,65.279],"se":[0.04,2.206,0.794,0.319,0.483,1.15,1.15,1.127,1.178,1.166,0.526],"seeds":[[0.516,14.43,29.109,33.117,42.062,46.406,51.344,52.164,58.352,61.047,65.641],[0.633,6.82,27.555,34.023,40.391,50.32,47.422,49.922,54.336,57.008,65.953],[0.508,11.25,26.367,34.117,41.164,49.008,49.992,53.812,55.711,58.953,64.242]]},"DWM_FB":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.557,15.823,33.953,39.466,43.401,44.906,48.359,52.984,57.44,58.693,63.049],"se":[0.056,1.964,1.422,1.573,1.678,1.089,1.111,2.194,1.09,1.758,1.213],"seeds":[[0.664,17.383,35.766,42.438,40.359,43.461,50.156,50.508,56.453,55.18,64.969],[0.531,18.164,34.945,37.086,43.695,47.039,48.594,57.359,59.617,60.336,63.375],[0.477,11.922,31.148,38.875,46.148,44.219,46.328,51.086,56.25,60.562,60.805]]},"STE":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.422,6.156,13.393,25.57,33.914,36.299,49.409,50.503,57.536,61.695,65.583],"se":[0.052,2.022,2.528,6.702,4.852,1.567,2.362,4.077,3.916,5.887,4.742],"seeds":[[0.523,10.07,17.797,35.055,41.68,34.133,52.297,53.359,62.625,64.445,69.469],[0.352,5.078,9.039,12.625,24.992,35.422,51.203,55.688,60.148,70.234,71.133],[0.391,3.32,13.344,29.031,35.07,39.344,44.727,42.461,49.836,50.406,56.148]]},"WM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.539,0.529,0.49,2.464,3.315,9.482,24.573,34.443,42.417,38.729,41.823],"se":[0.083,0.065,0.026,0.929,1.271,1.997,5.288,4.085,2.568,2.928,6.308],"seeds":[[0.695,0.484,0.508,4.008,3.641,8.898,30.109,40.023,43.875,42.617,49.078],[0.508,0.656,0.438,0.797,0.969,13.195,29.609,36.82,45.953,40.578,47.133],[0.414,0.445,0.523,2.586,5.336,6.352,14.0,26.484,37.422,32.992,29.258]]}},"breakout":{"BP":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.37,41.112,41.872,67.047,74.443,100.12,174.016,302.771,529.87,659.352,926.424],"se":[0.017,2.028,0.27,6.203,3.994,4.576,15.582,28.535,32.644,101.382,162.472],"seeds":[[0.391,39.898,42.406,65.727,67.398,107.555,142.852,313.797,584.547,566.656,1224.156],[0.336,38.367,41.672,57.023,74.703,91.781,189.742,248.766,471.633,549.523,664.828],[0.383,45.07,41.539,78.391,81.227,101.023,189.453,345.75,533.43,861.875,890.289]]},"DWM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.344,71.143,154.008,235.997,337.734,427.862,555.393,777.318,884.523,971.872,1026.724],"se":[0.032,18.691,11.25,16.547,14.301,29.891,33.591,20.97,54.132,73.474,54.982],"seeds":[[0.383,51.289,176.508,202.914,309.133,408.508,606.891,756.141,961.469,1009.969,1135.672],[0.281,53.641,142.828,251.789,352.133,486.523,567.008,756.555,780.094,1075.734,959.328],[0.367,108.5,142.688,253.289,351.938,388.555,492.281,819.258,912.008,829.914,985.172]]},"DWM_FB":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.357,46.414,78.516,173.583,149.68,175.992,244.023,277.195,413.578,473.648,567.068],"se":[0.017,1.223,8.039,67.864,18.209,39.524,62.701,106.591,125.151,161.806,193.379],"seeds":[[0.336,48.844,93.836,303.844,168.906,215.359,223.414,215.852,567.406,688.602,764.32],[0.391,44.953,66.633,141.477,166.852,215.672,361.453,484.68,507.664,575.672,756.547],[0.344,45.445,75.078,75.43,113.281,96.945,147.203,131.055,165.664,156.672,180.336]]},"STE":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.417,28.596,41.719,46.214,66.128,79.529,106.016,196.456,409.336,819.424,1104.492],"se":[0.064,2.675,10.636,3.592,12.042,16.727,19.687,34.706,92.868,217.867,281.415],"seeds":[[0.539,29.758,33.062,43.023,84.281,79.484,135.125,226.328,445.016,1076.789,1513.555],[0.32,32.539,62.875,53.383,70.758,108.523,114.422,235.781,549.352,995.242,1234.75],[0.391,23.492,29.219,42.234,43.344,50.578,68.5,127.258,233.641,386.242,565.172]]},"WM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.409,0.151,0.417,18.013,50.596,91.865,146.068,172.831,223.464,322.565,404.143],"se":[0.061,0.151,0.417,18.013,50.596,91.865,146.068,172.831,223.464,322.565,404.143],"seeds":[[0.484,0.453,1.25,54.039,151.789,275.594,438.203,518.492,670.391,967.695,1212.43],[0.453,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.289,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]]}},"freeway":{"BP":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.349,46.828,49.943,51.844,52.932,52.156,57.336,60.492,62.578,64.812,67.703],"se":[0.051,0.453,0.35,1.083,0.445,0.511,0.17,0.494,0.12,0.281,0.136],"seeds":[[0.445,46.383,49.539,51.562,52.344,51.508,57.422,60.531,62.375,64.258,67.719],[0.273,46.367,49.648,53.844,53.805,51.797,57.008,59.617,62.57,65.172,67.461],[0.328,47.734,50.641,50.125,52.648,53.164,57.578,61.328,62.789,65.008,67.93]]},"DWM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.359,57.716,63.625,65.396,66.664,67.016,67.875,68.302,68.198,68.294,68.362],"se":[0.021,0.956,0.235,0.162,0.102,0.258,0.148,0.054,0.085,0.124,0.125],"seeds":[[0.398,58.922,64.094,65.219,66.586,67.352,67.961,68.312,68.117,68.414,68.328],[0.328,58.398,63.406,65.25,66.867,66.508,67.586,68.203,68.367,68.422,68.164],[0.352,55.828,63.375,65.719,66.539,67.188,68.078,68.391,68.109,68.047,68.594]]},"DWM_FB":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.401,58.831,63.099,64.685,65.953,66.599,67.159,67.422,67.417,67.531,67.635],"se":[0.11,0.16,0.186,0.098,0.143,0.193,0.111,0.059,0.093,0.165,0.167],"seeds":[[0.609,58.883,62.758,64.531,65.688,66.555,66.969,67.539,67.344,67.539,67.766],[0.359,59.078,63.141,64.867,65.992,66.289,67.156,67.375,67.305,67.812,67.836],[0.234,58.531,63.398,64.656,66.18,66.953,67.352,67.352,67.602,67.242,67.305]]},"STE":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.669,38.216,43.146,48.076,53.477,57.393,60.003,63.938,65.839,66.943,67.833],"se":[0.081,0.995,1.054,0.48,0.607,0.355,0.049,0.153,0.171,0.104,0.226],"seeds":[[0.531,39.242,44.531,48.773,53.453,57.977,60.062,64.242,66.078,67.141,68.227],[0.812,36.227,43.828,48.297,54.539,57.453,59.906,63.812,65.508,66.898,67.828],[0.664,39.18,41.078,47.156,52.438,56.75,60.039,63.758,65.93,66.789,67.445]]},"WM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.273,11.031,11.951,12.221,38.75,39.669,39.943,44.539,44.823,45.068,45.115],"se":[0.209,5.516,6.026,6.137,19.673,20.211,20.382,22.274,22.413,22.535,22.559],"seeds":[[0.688,16.586,19.273,19.312,52.219,52.781,52.867,66.031,66.781,67.289,67.133],[0.023,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.109,16.508,16.578,17.352,64.031,66.227,66.961,67.586,67.688,67.914,68.211]]}},"seaquest":{"BP":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.104,32.966,46.398,66.307,87.526,101.729,108.62,118.924,141.635,155.745,173.695],"se":[0.013,0.671,2.074,3.907,2.576,4.91,0.56,4.276,4.173,3.315,4.734],"seeds":[[0.117,31.633,42.359,67.195,85.172,94.453,107.617,124.859,138.617,159.375,182.359],[0.117,33.766,47.602,72.586,84.734,111.078,108.688,110.625,136.406,149.125,172.672],[0.078,33.5,49.234,59.141,92.672,99.656,109.555,121.289,149.883,158.734,166.055]]},"DWM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.068,36.023,62.19,82.396,91.508,108.122,120.227,117.693,150.672,140.255,146.003],"se":[0.017,6.759,4.559,5.105,3.169,5.695,3.409,4.032,3.011,3.62,5.712],"seeds":[[0.047,22.938,55.773,77.711,85.82,108.188,120.422,113.375,144.773,133.414,134.586],[0.055,45.5,59.789,92.594,96.773,117.953,114.227,113.953,154.672,141.625,152.078],[0.102,39.633,71.008,76.883,91.93,98.227,126.031,125.75,152.57,145.727,151.344]]},"DWM_FB":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.107,35.51,75.711,90.169,94.302,102.417,119.323,125.474,131.885,138.805,139.891],"se":[0.014,3.253,0.811,2.902,5.463,1.369,2.569,8.055,3.676,4.17,3.47],"seeds":[[0.133,37.164,75.25,86.305,84.898,104.172,119.43,110.789,126.836,134.07,135.281],[0.086,29.234,74.594,95.852,94.188,99.719,114.82,127.078,129.781,135.227,146.688],[0.102,40.133,77.289,88.352,103.82,103.359,123.719,138.555,139.039,147.117,137.703]]},"STE":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.172,10.018,24.492,50.331,65.956,80.341,99.031,112.344,122.284,138.292,140.422],"se":[0.047,2.595,1.384,4.317,2.895,4.127,4.96,8.33,7.435,3.972,8.852],"seeds":[[0.078,7.039,27.148,45.648,69.336,72.172,89.516,99.859,107.414,137.289,126.109],[0.219,7.828,22.492,46.391,68.336,83.406,106.219,109.031,129.695,131.969,138.555],[0.219,15.188,23.836,58.953,60.195,85.445,101.359,128.141,129.742,145.617,156.602]]},"WM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[0.206,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"se":[0.092,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"seeds":[[0.391,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.109,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.117,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]]}},"space_invaders":{"BP":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[4.172,366.555,760.534,1313.339,1518.492,2155.315,2408.773,2822.143,3320.474,3640.68,3613.865],"se":[0.223,55.255,107.27,149.023,31.75,119.098,190.573,80.162,166.571,139.753,29.677],"seeds":[[3.742,464.797,644.352,1421.57,1455.258,2101.945,2035.797,2673.75,3134.18,3526.219,3662.641],[4.281,361.258,662.43,1499.719,1555.141,2383.039,2663.234,2948.898,3652.805,3918.742,3560.188],[4.492,273.609,974.82,1018.727,1545.078,1980.961,2527.289,2843.781,3174.438,3477.078,3618.766]]},"DWM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[3.919,412.302,1016.573,1673.312,1828.383,2219.128,2617.573,3033.417,3066.081,3165.391,3332.211],"se":[0.26,55.497,58.159,70.69,86.864,202.592,14.682,83.196,106.434,176.648,113.859],"seeds":[[3.875,467.016,1079.25,1598.109,1907.57,1953.516,2642.547,2960.125,2853.68,3448.07,3241.5],[3.492,301.312,900.375,1814.594,1654.875,2086.945,2618.461,2940.695,3160.07,2840.523,3196.68],[4.391,468.578,1070.094,1607.234,1922.703,2616.922,2591.711,3199.43,3184.492,3207.578,3558.453]]},"DWM_FB":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[3.81,357.107,812.328,1198.784,1439.284,1810.518,2151.935,2178.255,2197.021,2579.12,2462.909],"se":[0.038,24.323,167.126,103.199,34.276,110.681,125.173,139.868,171.535,108.172,45.353],"seeds":[[3.883,357.031,663.578,1058.734,1479.219,1924.789,1993.836,2068.477,2021.695,2458.711,2432.727],[3.758,399.273,1145.93,1400.109,1467.57,1917.57,2399.086,2455.969,2540.062,2483.664,2403.922],[3.789,315.016,627.477,1137.508,1371.062,1589.195,2062.883,2010.32,2029.305,2794.984,2552.078]]},"STE":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[3.492,147.836,242.344,328.648,592.839,846.656,1053.565,1154.664,1565.104,1716.883,1742.547],"se":[0.32,27.21,31.005,20.028,78.13,142.371,55.606,65.656,230.884,100.642,38.88],"seeds":[[2.859,172.641,298.117,345.148,739.211,1129.516,1151.062,1135.328,1943.977,1917.906,1724.617],[3.891,93.484,190.984,352.008,472.281,733.539,958.484,1276.812,1147.055,1625.242,1817.039],[3.727,177.383,237.93,288.789,567.023,676.914,1051.148,1051.852,1604.281,1607.5,1685.984]]},"WM":{"steps_m":[0.0,20.8,41.6,62.4,83.2,104.0,124.8,145.6,166.4,187.2,200.0],"mean":[3.773,1.0,4.609,168.964,271.279,427.422,623.625,642.094,658.883,623.88,668.81],"se":[0.612,1.0,4.609,168.964,271.279,427.422,623.625,642.094,658.883,623.88,668.81],"seeds":[[2.688,3.0,13.828,506.891,813.836,1282.266,1870.875,1926.281,1976.648,1871.641,2006.43],[3.828,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[4.805,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]]}}},"atari":{"asterix":{"BP":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,796.875,1139.062,1526.042,1681.771,2263.542,2063.021,2416.667,2255.729,2350.521,2759.375,3541.667,3691.667,4734.375,5616.667,6519.271,10067.708,11880.208,10906.25,6879.167,5104.167],"se":[0.0,102.333,42.686,58.674,181.502,127.224,135.864,153.693,26.306,220.25,107.51,342.109,567.565,430.815,525.508,414.328,2107.891,2204.43,4770.305,4339.217,2949.052],"seeds":[[0.0,943.75,1056.25,1634.375,1407.812,2353.125,1865.625,2306.25,2281.25,1992.188,2554.688,3059.375,2650.0,4448.438,4623.438,6214.062,7328.125,7803.125,5926.562,4193.75,4150.0],[0.0,846.875,1198.438,1432.812,2025.0,2012.5,2323.438,2720.312,2282.812,2751.562,2918.75,4203.125,4603.125,5581.25,5815.625,7339.062,8662.5,15371.875,20443.75,15368.75,10621.875],[0.0,600.0,1162.5,1510.938,1612.5,2425.0,2000.0,2223.438,2203.125,2307.812,2804.688,3362.5,3821.875,4173.438,6410.938,6004.688,14212.5,12465.625,6348.438,1075.0,540.625]]},"DWM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,975.0,1407.292,1592.708,1882.292,2035.417,2230.208,2307.292,2594.792,2805.208,3121.354,3387.5,3577.604,3850.0,4171.875,4543.229,4833.854,4947.917,5026.562,5434.375,5206.25],"se":[0.0,72.686,104.898,235.678,151.598,245.86,221.839,81.442,124.988,146.859,131.232,107.078,314.378,148.859,285.255,224.524,350.683,269.05,168.68,93.127,145.793],"seeds":[[0.0,884.375,1421.875,1356.25,1776.562,1900.0,2292.188,2285.938,2564.062,2534.375,2868.75,3173.438,3428.125,3643.75,3743.75,4901.562,4134.375,4629.688,4953.125,5421.875,4948.438],[0.0,1118.75,1581.25,2064.062,2181.25,2512.5,2579.688,2457.812,2825.0,3039.062,3309.375,3500.0,4181.25,4139.062,4059.375,4598.438,5139.062,4731.25,4778.125,5279.688,5217.188],[0.0,921.875,1218.75,1357.812,1689.062,1693.75,1818.75,2178.125,2395.312,2842.188,3185.938,3489.062,3123.438,3767.188,4712.5,4129.688,5228.125,5482.812,5348.438,5601.562,5453.125]]},"STE":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,909.896,1205.729,1291.146,1599.479,1520.312,1845.312,1909.896,2073.438,2404.688,2423.958,2929.688,3300.521,3753.646,4205.208,4885.417,5253.646,5459.896,6570.833,6535.417,6301.562],"se":[0.0,75.865,159.906,127.604,173.436,220.098,151.17,239.577,305.221,191.519,154.717,140.879,166.567,145.909,142.654,243.122,94.581,291.526,93.964,132.979,89.926],"seeds":[[0.0,1009.375,1368.75,1418.75,1789.062,1767.188,2093.75,1998.438,2346.875,2460.938,2690.625,3014.062,3084.375,3635.938,4009.375,4432.812,5365.625,5842.188,6384.375,6315.625,6312.5],[0.0,760.938,885.938,1035.938,1253.125,1081.25,1571.875,1457.812,1464.062,2048.438,2154.688,2654.688,3189.062,3581.25,4123.438,4957.812,5329.688,4887.5,6684.375,6775.0,6140.625],[0.0,959.375,1362.5,1418.75,1756.25,1712.5,1870.312,2273.438,2409.375,2704.688,2426.562,3120.312,3628.125,4043.75,4482.812,5265.625,5065.625,5650.0,6643.75,6515.625,6451.562]]},"WM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,409.896,384.375,409.375,384.896,327.083,377.604,416.146,370.833,391.667,397.917,370.312,389.062,418.75,394.271,428.125,421.354,403.646,387.5,406.771,433.854],"se":[0.0,30.543,48.722,88.001,105.398,98.079,134.908,124.74,119.788,150.294,147.136,115.639,110.93,156.315,152.401,129.653,144.688,139.183,135.127,132.89,115.203],"seeds":[[0.0,371.875,476.562,581.25,595.312,515.625,646.875,665.625,607.812,692.188,687.5,601.562,609.375,731.25,690.625,684.375,709.375,673.438,654.688,671.875,657.812],[0.0,470.312,310.938,290.625,268.75,279.688,228.125,290.625,221.875,246.875,207.812,251.562,256.25,254.688,184.375,265.625,253.125,209.375,218.75,257.812,275.0],[0.0,387.5,365.625,356.25,290.625,185.938,257.812,292.188,282.812,235.938,298.438,257.812,301.562,270.312,307.812,334.375,301.562,328.125,289.062,290.625,368.75]]},"DWM_FB":{"steps_m":[10.01,20.0,30.02,40.01,50.0,60.01,70.01,80.0,90.01,100.01,110.0,120.01,130.01,140.0,150.01,160.01,170.0,180.01,190.01,200.0],"mean":[726.042,1050.0,1248.438,1333.333,1638.542,1740.625,1650.521,1722.917,2010.417,2340.625,2291.667,2595.833,2647.917,2705.208,2896.354,2809.375,2848.958,3039.062,3049.479,3068.229],"se":[5.8,46.588,76.312,103.607,124.988,152.248,204.135,249.453,112.566,231.136,103.881,135.215,169.621,169.708,102.889,123.767,200.212,113.304,99.254,114.324]}},"breakout":{"BP":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,23.25,38.156,49.74,62.208,69.51,88.438,96.198,117.823,119.24,123.896,122.198,190.458,177.542,203.417,286.865,325.073,317.0,291.156,284.167,290.792],"se":[0.0,3.62,4.007,3.137,9.302,3.251,3.267,18.188,11.551,14.643,21.341,14.443,6.748,19.379,3.894,20.233,19.309,33.149,76.913,75.247,93.875],"seeds":[[0.0,17.125,31.906,43.469,63.062,66.938,87.062,68.812,120.469,99.188,121.5,130.469,180.688,163.125,200.875,312.531,319.625,340.5,358.031,336.094,371.219],[0.0,29.656,45.625,52.688,77.875,65.625,83.594,130.625,96.625,110.781,162.0,142.031,187.281,153.594,211.062,246.938,294.688,358.938,377.688,380.531,397.5],[0.0,22.969,36.938,53.062,45.688,75.969,94.656,89.156,136.375,147.75,88.188,94.094,203.406,215.906,198.312,301.125,360.906,251.562,137.75,135.875,103.656]]},"DWM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,10.062,21.562,33.969,47.667,51.802,62.406,94.448,123.458,127.281,145.51,178.0,205.219,208.74,258.177,261.26,295.76,313.406,335.344,326.625,331.229],"se":[0.0,0.624,1.784,5.252,4.381,4.637,6.307,6.565,15.947,23.713,27.012,38.448,14.101,19.057,7.824,7.258,10.657,19.415,12.5,14.578,8.693],"seeds":[[0.0,11.188,20.781,34.219,52.219,49.438,63.594,93.531,122.062,118.875,173.562,228.125,217.906,181.812,245.469,275.75,303.344,344.781,351.781,330.594,339.0],[0.0,9.969,24.969,42.938,51.875,60.75,72.688,106.25,151.75,171.906,171.469,203.438,220.688,245.562,272.438,253.25,309.219,317.531,343.438,349.656,313.875],[0.0,9.031,18.938,24.75,38.906,45.219,50.938,83.562,96.562,91.062,91.5,102.438,177.062,198.844,256.625,254.781,274.719,277.906,310.812,299.625,340.812]]},"STE":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,14.531,22.198,28.5,31.677,38.635,51.865,59.573,70.115,107.094,103.469,150.458,167.917,174.875,214.354,212.115,302.938,334.562,347.74,349.062,356.948],"se":[0.0,0.361,2.319,0.546,4.056,5.784,1.345,0.608,3.908,3.19,8.669,14.009,22.582,24.806,14.251,42.533,13.632,7.578,2.227,9.714,10.16],"seeds":[[0.0,15.156,22.312,27.438,39.594,38.875,49.344,60.781,74.719,103.688,92.906,125.719,162.625,171.969,194.344,143.094,285.125,342.219,343.344,333.531,343.0],[0.0,13.906,18.125,28.812,26.188,28.5,53.938,58.844,62.344,104.125,120.656,174.219,131.719,219.219,241.938,289.688,293.969,319.406,349.312,366.938,376.719],[0.0,14.531,26.156,29.25,29.25,48.531,52.312,59.094,73.281,113.469,96.844,151.438,209.406,133.438,206.781,203.562,329.719,342.062,350.562,346.719,351.125]]},"WM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,1.573,1.458,1.5,1.167,1.448,1.417,1.396,1.365,1.542,1.302,1.448,1.354,1.542,1.24,1.208,1.385,1.438,1.719,1.552,1.333],"se":[0.0,0.355,0.215,0.217,0.068,0.135,0.021,0.081,0.091,0.178,0.183,0.175,0.091,0.01,0.055,0.085,0.14,0.048,0.13,0.195,0.093],"seeds":[[0.0,1.188,1.031,1.5,1.031,1.719,1.438,1.531,1.219,1.688,1.5,1.188,1.188,1.531,1.344,1.156,1.312,1.406,1.656,1.938,1.156],[0.0,2.281,1.719,1.125,1.219,1.312,1.375,1.25,1.344,1.188,0.938,1.375,1.375,1.562,1.156,1.375,1.656,1.375,1.531,1.312,1.469],[0.0,1.25,1.625,1.875,1.25,1.312,1.438,1.406,1.531,1.75,1.469,1.781,1.5,1.531,1.219,1.094,1.188,1.531,1.969,1.406,1.375]]},"DWM_FB":{"steps_m":[10.01,20.0,30.02,40.01,50.0,60.01,70.01,80.0,90.01,100.01,110.0,120.01,130.01,140.0,150.01,160.01,170.0,180.01,190.01,200.0],"mean":[8.281,18.458,23.479,28.302,30.875,41.521,48.677,56.823,66.135,80.302,115.854,167.917,156.573,187.552,210.875,204.021,231.146,237.281,247.875,234.885],"se":[1.356,1.553,1.94,2.694,2.373,3.465,2.923,7.595,5.968,13.866,11.046,23.144,7.346,7.382,16.569,10.082,6.596,5.76,4.657,7.197]}},"freeway":{"BP":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,15.323,26.188,26.354,27.865,28.615,28.615,28.521,29.281,31.312,30.844,30.781,31.417,31.812,31.74,32.25,32.271,32.688,32.99,33.01,33.031],"se":[0.0,7.651,1.033,1.709,0.323,0.399,0.651,0.537,0.272,0.256,0.195,0.201,0.233,0.09,0.323,0.222,0.23,0.455,0.318,0.235,0.3],"seeds":[[0.0,23.469,26.0,22.938,28.219,28.531,27.312,27.531,29.344,31.469,31.125,30.719,30.969,31.812,31.125,31.812,31.812,31.969,32.656,32.875,32.812],[0.0,0.031,24.5,27.969,27.219,27.969,29.281,28.656,28.781,31.656,30.469,30.469,31.75,31.656,32.219,32.406,32.469,33.531,33.625,33.469,33.625],[0.0,22.469,28.062,28.156,28.156,29.344,29.25,29.375,29.719,30.812,30.938,31.156,31.531,31.969,31.875,32.531,32.531,32.562,32.688,32.688,32.656]]},"DWM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,0.021,14.135,16.49,21.688,23.448,24.156,25.854,26.719,26.229,27.646,28.229,28.552,28.135,27.708,28.125,28.312,27.792,27.781,27.635,27.719],"se":[0.0,0.021,2.326,4.82,1.629,1.453,1.228,0.595,1.5,1.893,0.981,0.758,1.021,0.696,1.256,1.134,0.822,0.605,0.85,0.802,0.796],"seeds":[[0.0,0.0,9.625,20.375,21.438,20.562,21.75,27.0,28.25,27.531,28.719,28.562,28.844,28.531,26.5,27.25,27.281,26.719,26.125,26.375,26.406],[0.0,0.062,15.406,22.188,24.625,25.188,25.781,25.562,28.188,28.656,28.531,29.344,30.156,29.094,30.219,30.375,29.938,28.812,28.938,29.125,29.156],[0.0,0.0,17.375,6.906,19.0,24.594,24.938,25.0,23.719,22.5,25.688,26.781,26.656,26.781,26.406,26.75,27.719,27.844,28.281,27.406,27.594]]},"STE":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,24.688,28.823,30.135,30.448,30.729,30.01,31.0,31.656,31.844,31.625,32.062,32.156,32.135,32.271,32.469,32.698,32.927,32.76,33.031,33.021],"se":[0.0,1.829,0.507,0.127,0.782,0.253,0.633,0.065,0.141,0.126,0.205,0.157,0.125,0.093,0.151,0.464,0.363,0.289,0.446,0.284,0.298],"seeds":[[0.0,26.406,29.406,30.344,28.969,30.688,30.75,30.969,31.375,31.625,31.875,32.25,32.281,32.312,32.406,32.75,32.781,32.906,32.875,32.938,32.875],[0.0,21.031,29.25,30.156,31.625,30.312,28.75,31.125,31.781,32.062,31.781,32.188,32.281,32.094,32.438,33.094,33.281,33.438,33.469,33.562,33.594],[0.0,26.625,27.812,29.906,30.75,31.188,30.531,30.906,31.812,31.844,31.219,31.75,31.906,32.0,31.969,31.562,32.031,32.438,31.938,32.594,32.594]]},"WM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,14.406,21.5,21.594,21.667,21.677,21.594,21.594,21.552,21.573,21.729,21.646,21.865,20.698,21.719,21.604,16.844,19.229,21.948,22.0,21.896],"se":[0.0,7.188,0.125,0.018,0.075,0.085,0.018,0.018,0.045,0.12,0.104,0.055,0.255,1.286,0.319,0.073,4.781,2.272,0.245,0.255,0.333],"seeds":[[0.0,21.625,21.25,21.625,21.625,21.625,21.625,21.625,21.625,21.625,21.625,21.625,21.625,21.625,21.625,21.625,21.625,21.625,21.719,21.938,21.406],[0.0,0.031,21.625,21.594,21.812,21.844,21.594,21.594,21.469,21.75,21.938,21.75,21.594,22.312,21.219,21.469,21.625,21.375,21.688,21.594,21.75],[0.0,21.562,21.625,21.562,21.562,21.562,21.562,21.562,21.562,21.344,21.625,21.562,22.375,18.156,22.312,21.719,7.281,14.688,22.438,22.469,22.531]]},"DWM_FB":{"steps_m":[10.01,20.0,30.02,40.01,50.0,60.01,70.01,80.0,90.01,100.01,110.0,120.01,130.01,140.0,150.01,160.01,170.0,180.01,190.01,200.0],"mean":[15.26,16.031,24.625,26.469,27.26,26.833,28.167,28.354,30.01,29.771,29.906,29.594,29.458,30.812,30.927,30.594,30.562,30.792,30.615,30.719],"se":[7.777,8.034,2.559,2.188,0.974,1.194,1.653,0.424,0.383,0.533,0.706,0.253,1.037,0.614,0.861,0.532,0.775,0.758,0.812,0.868]}},"seaquest":{"BP":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,1108.333,1405.417,1383.542,1475.625,1566.667,1573.125,1615.417,1633.542,1690.417,1696.25,1715.0,1723.125,1743.125,1783.125,1949.375,1932.5,1912.5,1795.417,1424.792,1502.292],"se":[0.0,52.936,8.841,54.493,18.857,9.976,31.439,9.495,4.512,12.019,16.286,23.629,7.578,10.314,45.83,202.061,222.078,221.421,217.449,469.473,554.729],"seeds":[[0.0,1002.5,1390.0,1486.875,1445.0,1574.375,1551.875,1612.5,1633.75,1673.75,1669.375,1670.0,1708.125,1723.125,1745.0,1762.5,1765.0,1724.375,1661.875,1608.125,1690.625],[0.0,1158.75,1405.625,1361.875,1510.0,1578.75,1532.5,1600.625,1625.625,1683.75,1725.625,1725.0,1732.5,1748.75,1730.0,1732.5,1660.0,1659.375,1503.75,535.625,461.25],[0.0,1163.75,1420.625,1301.875,1471.875,1546.875,1635.0,1633.125,1641.25,1713.75,1693.75,1750.0,1728.75,1757.5,1874.375,2353.125,2372.5,2353.75,2220.625,2130.625,2355.0]]},"DWM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,812.083,968.542,1185.625,1338.542,1365.0,1417.5,1417.708,1611.458,1694.375,1706.042,1751.042,1745.208,1756.875,1762.083,1759.792,1767.292,1770.208,1786.667,1784.792,1783.333],"se":[0.0,107.827,213.592,216.052,265.328,259.439,278.773,275.938,87.183,29.732,22.045,6.063,16.98,5.728,11.75,5.755,10.373,8.966,11.31,12.605,12.836],"seeds":[[0.0,713.125,776.875,779.375,811.875,846.25,860.0,866.875,1437.5,1636.875,1663.125,1741.875,1711.25,1749.375,1760.625,1768.125,1787.5,1788.125,1804.375,1804.375,1807.5],[0.0,1027.5,1395.0,1516.25,1658.125,1634.375,1702.5,1722.5,1708.75,1736.25,1718.75,1762.5,1762.5,1768.125,1742.5,1762.5,1753.125,1760.625,1765.625,1761.25,1763.75],[0.0,695.625,733.75,1261.25,1545.625,1614.375,1690.0,1663.75,1688.125,1710.0,1736.25,1748.75,1761.875,1753.125,1783.125,1748.75,1761.25,1761.875,1790.0,1788.75,1778.75]]},"STE":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,1065.417,1486.667,1536.25,1580.833,1669.375,1676.042,1669.375,1718.333,1723.125,1742.083,1755.833,1757.708,1782.917,1793.958,1807.292,1823.542,1835.417,1833.958,1839.167,1843.75],"se":[0.0,114.853,17.594,52.414,9.495,14.618,22.309,42.419,15.631,6.134,12.217,9.529,4.41,11.458,7.842,5.417,2.175,4.056,10.015,3.542,7.244],"seeds":[[0.0,1117.5,1475.0,1619.375,1591.25,1694.375,1706.25,1683.125,1724.375,1723.125,1761.25,1773.75,1759.375,1794.375,1806.25,1818.125,1823.125,1829.375,1831.25,1835.625,1835.0],[0.0,1233.125,1521.25,1550.0,1589.375,1670.0,1632.5,1735.0,1688.75,1733.75,1745.625,1741.25,1764.375,1794.375,1796.25,1801.875,1820.0,1833.75,1818.125,1835.625,1838.125],[0.0,845.625,1463.75,1439.375,1561.875,1643.75,1689.375,1590.0,1741.875,1712.5,1719.375,1752.5,1749.375,1760.0,1779.375,1801.875,1827.5,1843.125,1852.5,1846.25,1858.125]]},"WM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,357.708,334.167,361.25,319.167,373.958,386.875,331.875,234.375,227.292,212.5,188.333,231.25,296.875,319.375,310.0,286.25,316.458,326.042,296.458,293.542],"se":[0.0,70.56,2.894,74.711,35.521,50.34,40.818,57.501,115.287,114.242,112.925,95.279,126.111,167.678,181.506,183.512,172.13,192.638,198.426,170.147,167.469],"seeds":[[0.0,463.125,339.375,506.25,355.0,312.5,390.625,275.0,6.875,7.5,0.0,0.625,0.625,1.875,5.625,7.5,0.0,0.0,0.0,0.0,0.0],[0.0,223.75,333.75,257.5,248.125,335.625,314.375,273.75,315.625,283.125,252.5,253.75,258.125,306.25,318.125,281.25,263.75,284.375,293.125,300.0,300.625],[0.0,386.25,329.375,320.0,354.375,473.75,455.625,446.875,380.625,391.25,385.0,310.625,435.0,582.5,634.375,641.25,595.0,665.0,685.0,589.375,580.0]]},"DWM_FB":{"steps_m":[10.01,20.0,30.02,40.01,50.0,60.01,70.01,80.0,90.01,100.01,110.0,120.01,130.01,140.0,150.01,160.01,170.0,180.01,190.01,200.0],"mean":[660.625,1117.292,1318.958,1285.208,1418.958,1430.833,1502.083,1559.792,1596.458,1655.417,1691.667,1677.083,1711.875,1724.375,1664.167,1698.125,1714.792,1697.292,1712.708,1711.875],"se":[97.936,72.444,88.062,64.473,72.115,95.645,32.292,20.241,24.797,20.698,14.694,7.327,15.134,13.361,21.715,10.843,21.873,25.75,14.862,13.361]}},"space_invaders":{"BP":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,468.906,571.146,592.031,738.229,750.0,769.219,879.531,905.521,1064.115,1150.052,1291.354,1518.646,2027.031,2225.26,2340.885,2490.885,2625.521,2658.49,2695.885,2713.073],"se":[0.0,41.312,13.731,19.688,4.421,24.814,48.702,67.192,79.766,153.742,86.506,51.073,102.132,79.146,28.848,80.928,60.077,76.127,43.542,34.353,19.271],"seeds":[[0.0,386.406,590.312,555.469,730.625,709.375,686.719,750.625,868.438,758.906,1256.719,1392.5,1630.312,2182.031,2279.062,2378.906,2474.844,2695.312,2702.031,2763.438,2699.531],[0.0,506.25,578.594,597.656,738.125,795.0,855.312,911.094,1058.438,1249.062,1214.688,1253.125,1314.688,1977.344,2180.312,2458.125,2602.031,2707.812,2702.031,2672.969,2751.094],[0.0,514.062,544.531,622.969,745.938,745.625,765.625,976.875,789.688,1184.375,978.75,1228.438,1610.938,1921.719,2216.406,2185.625,2395.781,2473.438,2571.406,2651.25,2688.594]]},"DWM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,379.115,452.812,528.177,607.865,647.917,672.5,704.583,767.865,908.542,885.156,954.219,1168.958,1316.979,1371.094,1510.833,1654.531,1780.729,1789.792,1795.417,1858.594],"se":[0.0,15.109,2.753,15.478,14.71,51.136,35.99,32.852,46.462,20.889,138.152,127.127,116.927,196.7,249.805,160.716,96.107,162.788,169.048,126.122,181.743],"seeds":[[0.0,402.656,457.656,500.938,581.25,589.688,614.531,640.0,712.344,872.812,725.781,767.5,1082.812,1169.531,1094.219,1278.906,1551.25,1699.531,1765.312,1847.031,1634.219],[0.0,383.75,452.656,554.531,632.031,749.844,738.438,747.344,860.156,945.156,1160.312,1197.031,1400.312,1706.562,1869.688,1819.531,1846.562,2094.375,2094.062,1983.438,2218.438],[0.0,350.938,448.125,529.062,610.312,604.219,664.531,726.406,731.094,907.656,769.375,898.125,1023.75,1074.844,1149.375,1434.062,1565.781,1548.281,1510.0,1555.781,1723.125]]},"STE":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,377.5,467.708,515.521,555.729,623.958,631.51,702.604,725.833,730.156,911.406,885.781,938.75,1056.042,1170.052,1310.573,1593.385,1773.542,1895.104,1900.625,1879.792],"se":[0.0,6.593,8.185,6.993,7.181,23.809,22.011,29.822,26.201,20.386,45.437,31.574,9.933,58.765,60.049,75.72,132.373,33.463,175.36,54.375,69.908],"seeds":[[0.0,374.375,460.156,520.469,557.5,613.125,616.562,761.562,756.875,693.594,845.625,831.25,935.938,959.062,1183.438,1431.875,1816.719,1708.594,1703.594,1792.812,1773.125],[0.0,390.156,484.062,524.375,542.5,669.531,603.125,665.312,673.75,732.812,998.594,885.469,923.125,1047.031,1060.0,1171.406,1604.844,1820.0,2245.312,1942.188,1854.844],[0.0,367.969,458.906,501.719,567.188,589.219,674.844,680.938,746.875,764.062,890.0,940.625,957.188,1162.031,1266.719,1328.438,1358.594,1792.031,1736.406,1966.875,2011.406]]},"WM":{"steps_m":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0],"mean":[0.0,226.51,212.917,249.115,214.792,228.073,213.542,204.427,250.365,218.177,262.917,254.635,249.219,282.448,265.0,271.458,283.073,271.25,257.708,257.396,279.792],"se":[0.0,26.531,15.044,15.191,22.12,16.333,27.991,29.223,13.713,13.184,14.251,6.844,18.501,16.033,2.572,17.481,7.928,11.618,4.805,9.745,13.991],"seeds":[[0.0,223.125,241.562,223.906,258.906,230.625,219.531,246.562,234.375,243.906,247.969,264.688,270.312,250.469,264.844,254.844,298.594,256.719,250.625,257.812,305.156],[0.0,274.062,190.625,276.406,189.844,255.0,258.75,218.438,277.656,200.312,291.406,241.562,212.344,296.406,260.625,306.406,278.125,262.812,255.625,240.312,256.875],[0.0,182.344,206.562,247.031,195.625,198.594,162.344,148.281,239.062,210.312,249.375,257.656,265.0,300.469,269.531,253.125,272.5,294.219,266.875,274.062,277.344]]},"DWM_FB":{"steps_m":[10.01,20.0,30.02,40.01,50.0,60.01,70.01,80.0,90.01,100.01,110.0,120.01,130.01,140.0,150.01,160.01,170.0,180.01,190.01,200.0],"mean":[331.25,399.167,438.958,465.208,485.26,479.479,529.427,542.083,568.177,562.5,574.062,640.885,622.083,603.542,595.833,643.542,693.646,626.458,651.146,682.031],"se":[35.349,14.674,33.776,12.889,14.076,16.934,7.279,12.575,0.601,17.591,22.509,25.29,10.546,30.589,13.529,5.13,32.248,21.903,15.044,26.703]}}}},
+"scaling":{"D8_F48":{"Backprop":[90.16,0.06],"WM+ANC (Ours)":[87.07,0.13],"STE Backprop":[88.5,0.17],"Plain WM":[62.69,0.45],"Pure REINFORCE":[31.78,0.07]},"D8_F96":{"Backprop":[92.22,0.12],"WM+ANC (Ours)":[90.47,0.14],"STE Backprop":[90.42,0.15],"Plain WM":[63.27,0.92],"Pure REINFORCE":[32.87,0.25]},"D8_F192":{"Backprop":[93.69,0.13],"WM+ANC (Ours)":[92.57,0.07],"STE Backprop":[91.06,0.06],"Plain WM":[60.55,0.87],"Pure REINFORCE":[34.19,0.32]},"D8_F384":{"Backprop":[93.98,0.11],"WM+ANC (Ours)":[93.28,0.14],"STE Backprop":[91.33,0.03],"Plain WM":[54.53,2.78],"Pure REINFORCE":[36.02,0.17]},"D2_F96":{"Backprop":[71.8,0.1],"WM+ANC (Ours)":[72.25,0.07],"STE Backprop":[71.73,0.66],"Plain WM":[41.39,1.51],"Pure REINFORCE":[31.88,0.38]},"D4_F96":{"Backprop":[88.83,0.11],"WM+ANC (Ours)":[87.85,0.18],"STE Backprop":[87.11,0.13],"Plain WM":[58.15,0.92],"Pure REINFORCE":[34.58,0.39]},"D16_F96":{"Backprop":[93.41,0.14],"WM+ANC (Ours)":[91.71,0.03],"STE Backprop":[91.59,0.13],"Plain WM":[44.94,3.94],"Pure REINFORCE":[30.83,0.29]},"D32_F96":{"Backprop":[93.41,0.14],"WM+ANC (Ours)":[92.62,0.1],"STE Backprop":[92.47,0.23],"Plain WM":[10.0,0.0],"Pure REINFORCE":[30.15,0.56]}}
+}
+</script>
+<script src="charts.js" defer></script>
+</body>
+</html>

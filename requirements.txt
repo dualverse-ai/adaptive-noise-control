@@ -1,0 +1,6 @@
+jax>=0.4.30
+jaxlib>=0.4.30
+numpy>=1.26
+pgx>=2.0
+gymnasium>=1.0
+ale-py>=0.11
