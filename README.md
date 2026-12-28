@@ -99,7 +99,7 @@ normalization, and schedules.
 
 1. **Local rewards via outgoing weights.** Each hidden neuron $i$ receives a local reward $r_i = \mathbf{u}_i^\top \Delta \mathbf{u}_i$ from the change in its outgoing weights and updates its incoming weights with REINFORCE during the forward pass—with no separate backward phase.
 2. **Preactivation normalization and bipolar units.** Running (RL) or batch (supervised) preactivation normalization prevents preactivation saturation. Hidden units sample bipolar outputs in $\{-1, +1\}$ from a Bernoulli-sigmoid distribution, eliminating the second-order gradient bias of unipolar $\{0, 1\}$ units.
-3. **Homeostatic temperature control and binary weights.** Each neuron adapts its temperature $T_i$ so its conditional output variance $\nu_i = 4 p_i(1 - p_i)$ anneals smoothly along a target schedule $\nu_{\mathrm{target}}$. For fully binary networks, hidden layers binarize weights with per-neuron XNOR-Net scaling $\hat{\mathbf{w}}_i = c_i \operatorname{sign}(\mathbf{w}_i)$ and apply the local gradient directly to the latent weights.
+3. **Homeostatic temperature control and binary weights.** Each neuron adapts its temperature $T_i$ so its conditional output variance $\nu_i = 4 p_i(1 - p_i)$ anneals smoothly along a target schedule $\nu_{\mathrm{target}}$. For fully binary networks, hidden layers binarize weights with per-neuron XNOR-Net scaling $\hat{\mathbf{w}}_i = c_i \mathrm{sign}(\mathbf{w}_i)$ and apply the local gradient directly to the latent weights.
 
 ## Quickstart
 
