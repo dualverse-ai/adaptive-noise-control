@@ -6,6 +6,7 @@
 
 <p>
   <a href="https://dualverse-ai.github.io/adaptive-noise-control/"><img src="assets/badges/project.svg" alt="Project page"></a>
+  <a href="https://arxiv.org/abs/2612.41475"><img src="assets/badges/paper.svg" alt="Paper on arXiv"></a>
   <a href="#quickstart"><img src="assets/badges/quickstart.svg" alt="Quickstart"></a>
 </p>
 
@@ -186,7 +187,10 @@ matrix and Table A1 settings.
   title         = {Training Deep Networks as Teams of Reinforcement Learning Agents},
   author        = {Chung, Stephen and Du, Wenyu},
   year          = {2026},
-  url           = {https://dualverse.ai/auto_research}
+  eprint        = {2612.41475},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2612.41475}
 }
 ```
 
